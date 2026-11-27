@@ -71,6 +71,25 @@ export function initialHash({ lastCert, certIds, attempts = [], getTrainDef, men
   return null;
 }
 
+// Versões do guia oficial. A configuração da certificação (items, scoredItems, itemsPerDomain, pesos e skills dos domínios)
+// vale para a versão ATUAL (cert.guideVersion). Simulados feitos para um guia anterior ficam no manifesto com
+// "guide": "<versão>" e são validados contra cert.legacyGuides[<versão>] (itens, pontuados, distribuição por domínio).
+export function guideProfile(cert, version) {
+  if (!version || version === cert.guideVersion) {
+    return { version: cert.guideVersion ?? null, legacy: false, items: cert.items, scoredItems: cert.scoredItems, itemsPerDomain: cert.itemsPerDomain, label: null };
+  }
+  const old = cert.legacyGuides?.[version];
+  if (!old) return null; // versão desconhecida: quem chama decide (o validador reprova)
+  return { version, legacy: true, items: old.items, scoredItems: old.scoredItems, itemsPerDomain: old.itemsPerDomain, label: old.label ?? null };
+}
+
+// Skills aceitas para um domínio num simulado: as do guia atual e, para simulados legados, também as do guia anterior.
+export function allowedSkills(cert, domainId, legacy = false) {
+  const d = cert.domains?.[String(domainId)];
+  if (!d) return [];
+  return legacy ? [...d.skills, ...(d.legacySkills ?? [])] : d.skills;
+}
+
 // Validação mínima da configuração baixada (data/certs.json): devolve a lista de problemas (vazia = ok).
 export function certConfigProblems(cert) {
   const problems = [];
@@ -95,5 +114,16 @@ export function certConfigProblems(cert) {
     if (perDomain !== cert.items) problems.push(`${where} itemsPerDomain soma ${perDomain}, items é ${cert.items}`);
     for (const d of Object.keys(cert.itemsPerDomain)) if (!(d in (cert.domains || {}))) problems.push(`${where} itemsPerDomain cita domínio inexistente D${d}`);
   }
+  for (const [version, old] of Object.entries(cert.legacyGuides ?? {})) {
+    const at = `${where} legacyGuides["${version}"]`;
+    if (version === cert.guideVersion) problems.push(`${at} repete a versão atual`);
+    for (const key of ['items', 'scoredItems']) if (!Number.isInteger(old[key]) || old[key] < 1) problems.push(`${at} ${key} inválido`);
+    if (old.scoredItems > old.items) problems.push(`${at} scoredItems maior que items`);
+    const perDomain = Object.values(old.itemsPerDomain ?? {}).reduce((s, n) => s + n, 0);
+    if (perDomain !== old.items) problems.push(`${at} itemsPerDomain soma ${perDomain}, items é ${old.items}`);
+    const weights = Object.values(old.weights ?? {}).reduce((s, n) => s + n, 0);
+    if (Math.abs(weights - 100) > 0.11) problems.push(`${at} pesos somam ${weights.toFixed(1)}, esperado 100`);
+  }
+  if (cert.legacyGuides && !cert.guideVersion) problems.push(`${where} legacyGuides exige guideVersion (a versão atual)`);
   return problems;
 }

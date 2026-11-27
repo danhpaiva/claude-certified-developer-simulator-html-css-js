@@ -769,3 +769,4 @@ kbd {
   .brand-text { font-size: .9rem; }
   .header-controls { flex-wrap: wrap; justify-content: flex-end; }
 }
+.badge-legacy { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); font-weight: 600; vertical-align: middle; }

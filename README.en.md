@@ -46,7 +46,7 @@ Plain HTML, CSS and JavaScript. No frameworks, no bundler, no server.
 ## Features
 
 - **Two certifications, kept separate:** when you open the site you pick the exam (CCDV-F or CCDV-P). Practice exams, mistake training, statistics, history and export never mix, and a **Switch exam** button is on every screen.
-- **Practice exams in each exam's format:** 53 questions for CCDV-F; 70 items for CCDV-P (60 scored and 10 unscored, like the real exam). All in **English and Portuguese**. Switch language at any time, even mid-exam, without losing your answers.
+- **Practice exams in each exam's format:** 70 items for CCDV-F (guide v1.1) and for CCDV-P (60 scored and 10 unscored, like the real exam). CCDV-F practice exams built for the previous guide (53 items) remain available, tagged "Guide v1.0". All in **English and Portuguese**. Switch language at any time, even mid-exam, without losing your answers.
 - **Exam mode:** 120-minute timer and grading only at the end.
 - **Study mode:** no time limit; check each answer and read the explanation, with the source link, right away.
 - **Single-response and multiple-response** items ("Select N"). On multiple-response items you score only with the exact set, as in the real exam.
@@ -78,20 +78,22 @@ Plain HTML, CSS and JavaScript. No frameworks, no bundler, no server.
 
 ### CCDV-F (Foundations)
 
-The practice exams follow the **CCDV-F Exam Guide v1.0** (July 2026): 53 items in 120 minutes, single- and multiple-response, scaled score from 100 to 1,000 with a cut score of **720**. Each practice exam respects the domain weights:
+The configuration follows the **CCDV-F Exam Guide v1.1** (effective December 7, 2026): **70 items, of which 60 are scored and 10 unscored** (the real exam does not identify them), single- and multiple-response ("Select N"), 120 minutes, scaled score from 100 to 1,000 with a cut score of **720**. New practice exams respect the domain weights:
 
-| Domain | Weight | Questions per exam |
-| --- | ---: | ---: |
-| D1 · Agents & Workflows | 14.7% | 8 |
-| D2 · Applications & Integration | 33.1% | 17 |
-| D3 · Claude Code | 3.1% | 2 |
-| D4 · Eval, Testing & Debugging | 2.6% | 1 |
-| D5 · Model Selection & Optimization | 16.8% | 9 |
-| D6 · Prompt & Context Engineering | 11.0% | 6 |
-| D7 · Security & Safety | 8.1% | 4 |
-| D8 · Tools & MCPs | 10.6% | 6 |
+| Domain | Weight (v1.1) | Items per exam (70) | Weight in guide v1.0 |
+| --- | ---: | ---: | ---: |
+| D1 · Agents & Workflows | 17% | 12 | 14.7% |
+| D2 · Applications & Integration | 20% | 14 | 33.1% |
+| D3 · Claude Code | 8% | 6 | 3.1% |
+| D4 · Eval, Testing & Debugging | 10% | 7 | 2.6% |
+| D5 · Model Selection & Optimization | 12% | 8 | 16.8% |
+| D6 · Prompt & Context Engineering | 15% | 10 | 11.0% |
+| D7 · Security & Safety | 8% | 6 | 8.1% |
+| D8 · Tools & MCPs | 10% | 7 | 10.6% |
 
-> The real exam score is scaled. The simulator shows a **72% correct** reference (≥ 39 of 53) only as a rough estimate, not as the official conversion.
+> The real exam score is scaled. The simulator shows a **72% correct** reference (≥ 44 of 60 scored items) only as a rough estimate, not as the official conversion.
+
+**Practice exams for the previous guide (v1.0, July 2026):** the first 9 exams (Day 1 to Day 6) have 53 items and the old distribution (8 / 17 / 2 / 1 / 9 / 6 / 4 / 6). They remain valid for study, show a "Guide v1.0" tag, and are validated against the old format (`legacyGuides` in `data/certs.json`; `"guide": "1.0"` in the manifest). Statistics and "weak spots" use the current guide's weights. New CCDV-F exams must have 70 items, 10 of them marked `scored: false`, and the distribution 12 / 14 / 6 / 7 / 8 / 10 / 6 / 7.
 
 ### CCDV-P (Professional)
 

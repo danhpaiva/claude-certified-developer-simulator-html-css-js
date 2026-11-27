@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { certOfExamId, isOfficialExamId, isTrainId, CERT_ID_RULES, DEFAULT_CERT } from '../assets/js/ids.js';
 import {
   certOfTrainDef, certOfAnyExamId, certOfAttempt, attemptsOfCert, trainsOfCert, localizedDomains, certName,
-  isScored, summarizeCert, initialHash, certConfigProblems,
+  isScored, summarizeCert, initialHash, certConfigProblems, guideProfile, allowedSkills,
 } from '../assets/js/certs.js';
 
 const config = JSON.parse(readFileSync(new URL('../data/certs.json', import.meta.url), 'utf8'));
@@ -52,10 +52,28 @@ test('data/certs.json: as certificações são válidas segundo o próprio valid
   for (const cert of certs) assert.deepEqual(certConfigProblems(cert), [], cert.id);
 });
 
-test('CCDV-F: 53 itens, todos pontuados, 120 min, corte 720 (100–1000), 8 domínios com os pesos do guia', () => {
+test('CCDV-F (guia v1.1, em vigor em 07/12/2026): 70 itens (60 pontuados + 10 não pontuados), 120 min, corte 720, 8 domínios, 24 skills, pesos do guia', () => {
   const f = byId['ccdv-f'];
-  assert.deepEqual([f.code, f.items, f.scoredItems, f.minutes, f.passScaled, f.scaleMin, f.scaleMax], ['CCDV-F', 53, 53, 120, 720, 100, 1000]);
-  assert.deepEqual(Object.values(f.domains).map((d) => d.weight), [14.7, 33.1, 3.1, 2.6, 16.8, 11.0, 8.1, 10.6]);
+  assert.deepEqual([f.code, f.items, f.scoredItems, f.minutes, f.passScaled, f.scaleMin, f.scaleMax], ['CCDV-F', 70, 60, 120, 720, 100, 1000]);
+  assert.deepEqual([f.guideVersion, f.guideEffective], ['1.1', '2026-12-07']);
+  assert.deepEqual(Object.values(f.domains).map((d) => d.weight), [17, 20, 8, 10, 12, 15, 8, 10]);
+  assert.deepEqual(Object.values(f.domains).map((d) => d.skills.length), [3, 4, 2, 2, 3, 4, 3, 3]);
+  assert.equal(Object.values(f.domains).flatMap((d) => d.skills).length, 24);
+  assert.deepEqual(Object.values(f.itemsPerDomain), [12, 14, 6, 7, 8, 10, 6, 7]);
+});
+
+test('CCDV-F: o guia v1.0 (53 itens) continua descrito em legacyGuides, com os pesos e a distribuição antigos', () => {
+  const old = byId['ccdv-f'].legacyGuides['1.0'];
+  assert.deepEqual([old.items, old.scoredItems], [53, 53]);
+  assert.deepEqual(Object.values(old.weights), [14.7, 33.1, 3.1, 2.6, 16.8, 11.0, 8.1, 10.6]);
+  assert.deepEqual(Object.values(old.itemsPerDomain), [8, 17, 2, 1, 9, 6, 4, 6]);
+});
+
+test('CCDV-F: nomes dos domínios continuam os mesmos entre as versões do guia (EN)', () => {
+  assert.deepEqual(Object.values(byId['ccdv-f'].domains).map((d) => d.name.en), [
+    'Agents & Workflows', 'Applications & Integration', 'Claude Code', 'Eval, Testing & Debugging',
+    'Model Selection & Optimization', 'Prompt & Context Engineering', 'Security & Safety', 'Tools & MCPs',
+  ]);
 });
 
 test('CCDV-P: 70 itens (60 pontuados + 10 não pontuados), 120 min, corte 720, 8 domínios, 25 skills, pesos do guia', () => {
@@ -218,4 +236,60 @@ test('initialHash: menuRequested (menu aberto nesta aba) vence preferência e hi
   assert.equal(initialHash({ lastCert: 'ccdv-p', certIds: IDS, menuRequested: true }), null);
   assert.equal(initialHash({ lastCert: null, certIds: IDS, attempts: [attempt('a', 'DIA1-SIM1')], menuRequested: true }), null);
   assert.equal(initialHash({ lastCert: 'ccdv-p', certIds: IDS, menuRequested: false }), '#/ccdv-p/');
+});
+
+// ---------- versões do guia (CCDV-F v1.0 legado x v1.1 atual) ----------
+test('guideProfile: sem versão ou versão atual => formato atual; versão legada => formato antigo; desconhecida => null', () => {
+  const f = byId['ccdv-f'];
+  for (const v of [undefined, null, '', '1.1']) {
+    const p = guideProfile(f, v);
+    assert.deepEqual([p.legacy, p.version, p.items, p.scoredItems], [false, '1.1', 70, 60], String(v));
+  }
+  const old = guideProfile(f, '1.0');
+  assert.deepEqual([old.legacy, old.version, old.items, old.scoredItems], [true, '1.0', 53, 53]);
+  assert.equal(old.label.pt, 'Guia v1.0 (julho de 2026)');
+  assert.deepEqual(Object.values(old.itemsPerDomain), [8, 17, 2, 1, 9, 6, 4, 6]);
+  assert.equal(guideProfile(f, '0.9'), null);
+  assert.equal(guideProfile(f, '2.0'), null);
+});
+
+test('guideProfile: certificação sem guias legados (CCDV-P) só conhece o formato atual', () => {
+  const p = byId['ccdv-p'];
+  assert.equal(guideProfile(p, undefined).items, 70);
+  assert.equal(guideProfile(p, '0.5'), null);
+});
+
+test('allowedSkills: simulado atual aceita só as skills do guia novo; legado aceita também as do guia antigo', () => {
+  const f = byId['ccdv-f'];
+  assert.ok(allowedSkills(f, 4).includes('Evaluation Design'));
+  assert.ok(!allowedSkills(f, 4).includes('Debugging and Error Handling'));
+  assert.ok(allowedSkills(f, 4, true).includes('Debugging and Error Handling'));
+  assert.ok(allowedSkills(f, 4, true).includes('Evaluation Design'));
+  assert.deepEqual(allowedSkills(f, 99), []);
+  assert.deepEqual(allowedSkills(f, '3', false), f.domains['3'].skills);
+});
+
+test('certConfigProblems: legacyGuides inconsistentes são apontados', () => {
+  const base = () => structuredClone(byId['ccdv-f']);
+  assert.deepEqual(certConfigProblems(base()), []);
+  const a = base(); a.legacyGuides['1.0'].itemsPerDomain['1'] = 9;
+  assert.match(certConfigProblems(a).join('|'), /legacyGuides\["1.0"\] itemsPerDomain soma 54, items é 53/);
+  const b = base(); b.legacyGuides['1.0'].weights['2'] = 40;
+  assert.match(certConfigProblems(b).join('|'), /pesos somam/);
+  const c = base(); c.legacyGuides['1.0'].scoredItems = 60;
+  assert.match(certConfigProblems(c).join('|'), /scoredItems maior que items/);
+  const d = base(); d.legacyGuides['1.1'] = d.legacyGuides['1.0'];
+  assert.match(certConfigProblems(d).join('|'), /repete a versão atual/);
+  const e = base(); delete e.guideVersion;
+  assert.match(certConfigProblems(e).join('|'), /legacyGuides exige guideVersion/);
+});
+
+test('data/exams.json: todo simulado do CCDV-F declara um guia conhecido e o total bate com ele (os 9 antigos são do v1.0, 53 itens)', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../data/exams.json', import.meta.url), 'utf8'));
+  for (const e of manifest.exams) {
+    const p = guideProfile(byId['ccdv-f'], e.guide);
+    assert.ok(p, e.id);
+    assert.equal(e.total, p.items, `${e.id}: total ${e.total} deve bater com o guia ${p.version}`);
+  }
+  assert.ok(manifest.exams.filter((e) => e.guide === '1.0').length >= 9);
 });

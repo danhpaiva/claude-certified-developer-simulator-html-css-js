@@ -46,7 +46,7 @@ HTML, CSS e JavaScript puros. Sem frameworks, sem bundler, sem servidor.
 ## Recursos
 
 - **Duas certificações, isoladas entre si:** ao abrir o site você escolhe a prova (CCDV-F ou CCDV-P). Simulados, treino de erros, estatísticas, histórico e exportação nunca se misturam, e o botão **Trocar de prova** está em todas as telas.
-- **Simulados no formato de cada exame:** 53 questões no CCDV-F; 70 itens no CCDV-P (60 pontuados e 10 não pontuados, como no exame real). Tudo em **português e inglês**. A troca de idioma funciona a qualquer momento, até no meio da prova, sem perder as respostas.
+- **Simulados no formato de cada exame:** 70 itens no CCDV-F (guia v1.1) e no CCDV-P (60 pontuados e 10 não pontuados, como no exame real). Os simulados do CCDV-F feitos para o guia anterior (53 itens) continuam disponíveis, com o selo "Guia v1.0". Tudo em **português e inglês**. A troca de idioma funciona a qualquer momento, até no meio da prova, sem perder as respostas.
 - **Modo prova:** cronômetro de 120 minutos e correção só no final.
 - **Modo estudo:** sem limite de tempo; verifique cada resposta e leia a explicação, com o link da fonte, na hora.
 - **Resposta única e múltipla resposta** ("Selecione N"). Nas de múltipla resposta, acerta-se só com o conjunto exato, como no exame.
@@ -78,20 +78,22 @@ HTML, CSS e JavaScript puros. Sem frameworks, sem bundler, sem servidor.
 
 ### CCDV-F (Foundations)
 
-Os simulados seguem o **Exam Guide CCDV-F v1.0** (julho de 2026): 53 itens em 120 minutos, escolha única e múltipla resposta, nota escalada de 100 a 1.000 com corte em **720**. Cada simulado respeita o peso dos domínios:
+A configuração segue o **Exam Guide CCDV-F v1.1** (em vigor desde 7 de dezembro de 2026): **70 itens, dos quais 60 pontuados e 10 não pontuados** (a prova real não os identifica), escolha única e múltipla resposta ("Selecione N"), 120 minutos, nota escalada de 100 a 1.000 com corte em **720**. Os novos simulados respeitam o peso dos domínios:
 
-| Domínio | Peso | Questões por simulado |
-| --- | ---: | ---: |
-| D1 · Agents & Workflows | 14,7% | 8 |
-| D2 · Applications & Integration | 33,1% | 17 |
-| D3 · Claude Code | 3,1% | 2 |
-| D4 · Eval, Testing & Debugging | 2,6% | 1 |
-| D5 · Model Selection & Optimization | 16,8% | 9 |
-| D6 · Prompt & Context Engineering | 11,0% | 6 |
-| D7 · Security & Safety | 8,1% | 4 |
-| D8 · Tools & MCPs | 10,6% | 6 |
+| Domínio | Peso (v1.1) | Itens por simulado (70) | Peso no guia v1.0 |
+| --- | ---: | ---: | ---: |
+| D1 · Agents & Workflows | 17% | 12 | 14,7% |
+| D2 · Applications & Integration | 20% | 14 | 33,1% |
+| D3 · Claude Code | 8% | 6 | 3,1% |
+| D4 · Eval, Testing & Debugging | 10% | 7 | 2,6% |
+| D5 · Model Selection & Optimization | 12% | 8 | 16,8% |
+| D6 · Prompt & Context Engineering | 15% | 10 | 11,0% |
+| D7 · Security & Safety | 8% | 6 | 8,1% |
+| D8 · Tools & MCPs | 10% | 7 | 10,6% |
 
-> A nota do exame real é escalada. O simulador mostra a referência de **72% de acertos** (≥ 39 de 53) apenas como estimativa grosseira, não como a conversão oficial.
+> A nota do exame real é escalada. O simulador mostra a referência de **72% de acertos** (≥ 44 de 60 itens pontuados) apenas como estimativa grosseira, não como a conversão oficial.
+
+**Simulados do guia anterior (v1.0, julho de 2026):** os 9 primeiros simulados (Dia 1 a Dia 6) têm 53 itens e a distribuição antiga (8 / 17 / 2 / 1 / 9 / 6 / 4 / 6). Eles continuam válidos para estudo, aparecem com o selo "Guia v1.0" e são validados contra o formato antigo (`legacyGuides` em `data/certs.json`; no manifesto, `"guide": "1.0"`). As estatísticas e os "pontos fracos" usam os pesos do guia atual. Simulados novos do CCDV-F devem ter 70 itens, com 10 marcados `scored: false`, e a distribuição 12 / 14 / 6 / 7 / 8 / 10 / 6 / 7.
 
 ### CCDV-P (Professional)
 

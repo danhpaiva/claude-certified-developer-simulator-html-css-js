@@ -6,6 +6,7 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { certOfExamId } from '../assets/js/ids.js';
+import { guideProfile, allowedSkills } from '../assets/js/certs.js';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LETTERS = 'ABCDE';
@@ -198,12 +199,15 @@ test('o id de cada simulado pertence à certificação em cujo manifesto ele est
 
 test('cada simulado tem o nº de itens, de itens pontuados e a distribuição por domínio da configuração da certificação', () => {
   const bad = [];
-  for (const { cert, exams: list } of certData) {
+  for (const { cert, manifest, exams: list } of certData) {
     for (const e of list) {
-      if (e.questions.length !== cert.items) bad.push(`[${cert.id}] ${e.id}: ${e.questions.length} itens, esperado ${cert.items}`);
+      // formato do guia atual, ou do guia que o simulado declara no manifesto (legado)
+      const profile = guideProfile(cert, manifest.exams.find((m) => m.id === e.id)?.guide);
+      if (!profile) { bad.push(`[${cert.id}] ${e.id}: guia desconhecido no manifesto`); continue; }
+      if (e.questions.length !== profile.items) bad.push(`[${cert.id}] ${e.id}: ${e.questions.length} itens, esperado ${profile.items} (guia ${profile.version})`);
       const scored = e.questions.filter((q) => q.scored !== false).length;
-      if (scored !== cert.scoredItems) bad.push(`[${cert.id}] ${e.id}: ${scored} pontuados, esperado ${cert.scoredItems}`);
-      for (const [d, n] of Object.entries(cert.itemsPerDomain)) {
+      if (scored !== profile.scoredItems) bad.push(`[${cert.id}] ${e.id}: ${scored} pontuados, esperado ${profile.scoredItems}`);
+      for (const [d, n] of Object.entries(profile.itemsPerDomain)) {
         const real = e.questions.filter((q) => String(q.domain) === d).length;
         if (real !== n) bad.push(`[${cert.id}] ${e.id}: D${d} tem ${real}, esperado ${n}`);
       }
@@ -214,12 +218,13 @@ test('cada simulado tem o nº de itens, de itens pontuados e a distribuição po
 
 test('domínio e skill de toda questão existem na configuração da certificação', () => {
   const bad = [];
-  for (const { cert, exams: list } of certData) {
+  for (const { cert, manifest, exams: list } of certData) {
     for (const e of list) {
+      const legacy = guideProfile(cert, manifest.exams.find((m) => m.id === e.id)?.guide)?.legacy ?? false;
       for (const q of e.questions) {
         const domain = cert.domains[String(q.domain)];
         if (!domain) bad.push(`[${cert.id}] ${e.id} Q${q.num}: domínio ${q.domain}`);
-        else if (!domain.skills.includes(q.skill)) bad.push(`[${cert.id}] ${e.id} Q${q.num}: skill "${q.skill}" fora do D${q.domain}`);
+        else if (!allowedSkills(cert, q.domain, legacy).includes(q.skill)) bad.push(`[${cert.id}] ${e.id} Q${q.num}: skill "${q.skill}" fora do D${q.domain}`);
       }
     }
   }

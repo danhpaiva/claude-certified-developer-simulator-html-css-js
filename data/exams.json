@@ -21,7 +21,8 @@
     "pt_key": "pdfs/dia1/sim1/CCDV-F_Dia1_Sim1_PT_gabarito.pdf",
     "en_exam": "pdfs/dia1/sim1/CCDV-F_Dia1_Sim1_EN_exam.pdf",
     "en_key": "pdfs/dia1/sim1/CCDV-F_Dia1_Sim1_EN_answer-key.pdf"
-   }
+   },
+   "guide": "1.0"
   },
   {
    "id": "DIA1-SIM2",
@@ -44,7 +45,8 @@
     "pt_key": "pdfs/dia1/sim2/CCDV-F_Dia1_Sim2_PT_gabarito.pdf",
     "en_exam": "pdfs/dia1/sim2/CCDV-F_Dia1_Sim2_EN_exam.pdf",
     "en_key": "pdfs/dia1/sim2/CCDV-F_Dia1_Sim2_EN_answer-key.pdf"
-   }
+   },
+   "guide": "1.0"
   },
   {
    "id": "DIA1-SIM3",
@@ -67,7 +69,8 @@
     "pt_key": "pdfs/dia1/sim3/CCDV-F_Dia1_Sim3_PT_gabarito.pdf",
     "en_exam": "pdfs/dia1/sim3/CCDV-F_Dia1_Sim3_EN_exam.pdf",
     "en_key": "pdfs/dia1/sim3/CCDV-F_Dia1_Sim3_EN_answer-key.pdf"
-   }
+   },
+   "guide": "1.0"
   },
   {
    "id": "DIA2-SIM1",
@@ -84,7 +87,8 @@
     "6": 6,
     "7": 4,
     "8": 6
-   }
+   },
+   "guide": "1.0"
   },
   {
    "id": "DIA3-SIM1",
@@ -101,7 +105,8 @@
     "6": 6,
     "7": 4,
     "8": 6
-   }
+   },
+   "guide": "1.0"
   },
   {
    "id": "DIA3-SIM2",
@@ -118,7 +123,8 @@
     "6": 6,
     "7": 4,
     "8": 6
-   }
+   },
+   "guide": "1.0"
   },
   {
    "id": "DIA4-SIM1",
@@ -135,7 +141,8 @@
     "6": 6,
     "7": 4,
     "8": 6
-   }
+   },
+   "guide": "1.0"
   },
   {
    "id": "DIA5-SIM1",
@@ -152,7 +159,8 @@
     "6": 6,
     "7": 4,
     "8": 6
-   }
+   },
+   "guide": "1.0"
   },
   {
    "id": "DIA6-SIM1",
@@ -169,7 +177,8 @@
     "6": 6,
     "7": 4,
     "8": 6
-   }
+   },
+   "guide": "1.0"
   }
  ]
 }

@@ -49,7 +49,7 @@ test('menu: um cartão por certificação, com código, nome, itens, duração e
   const [f, p] = cards().map(text);
   assert.match(f, /CCDV-F/);
   assert.match(f, /Claude Certified Developer – Foundations/);
-  assert.match(f, /53 itens/);
+  assert.match(f, /70 itens/);
   assert.match(f, /120 min/);
   assert.match(f, /Corte 720 \(escala 100–1000\)/);
   assert.match(f, /Simulados: 2/);
@@ -110,7 +110,7 @@ test('menu em inglês', () => {
   renderMenu(root, [{ cert: CERT_F, manifest: MANIFEST_F }, { cert: CERT_P, manifest: MANIFEST_P }], () => {});
   assert.match(text(root.querySelector('h1')), /Which exam/);
   assert.match(text(cards()[1]), /Coming soon/);
-  assert.match(text(cards()[0]), /53 items/);
+  assert.match(text(cards()[0]), /70 items/);
 });
 
 test('menu: texto de dados nunca é interpretado como HTML', () => {
@@ -131,7 +131,18 @@ test('home da CCDV-F: links dos simulados já levam a certificação; blueprint 
   assert.match(text(root.querySelector('h1')), /Foundations/);
   assert.match(text(root.querySelector('.lede')), /120 min/);
   assert.equal(root.querySelectorAll('.blueprint tbody tr').length, 8);
-  assert.match(text(root.querySelector('.blueprint')), /33\.1%/);
+  assert.match(text(root.querySelector('.blueprint')), /20%/); // D2 no guia v1.1 (era 33,1% no v1.0)
+  assert.doesNotMatch(text(root.querySelector('.blueprint')), /33\.1%/);
+});
+
+test('home da CCDV-F: simulado feito para o guia v1.0 ganha o selo "Guia v1.0"; simulado atual não', () => {
+  const manifest = { exams: [{ id: 'DIA1-SIM1', day: 1, set: 1, total: 53, minutes: 120, guide: '1.0' }, { id: 'DIA7-SIM1', day: 7, set: 1, total: 70, minutes: 120 }] };
+  renderHome(root, CERT_F, manifest, { go: () => {}, rerender: () => {} });
+  const cardsHome = [...root.querySelectorAll('.exam-card')];
+  assert.equal(cardsHome.length, 2);
+  assert.match(text(cardsHome[0].querySelector('.badge-legacy')), /Guia v1\.0 \(julho de 2026\)/);
+  assert.match(cardsHome[0].querySelector('.badge-legacy').getAttribute('title'), /53 itens.*70 itens/);
+  assert.equal(cardsHome[1].querySelector('.badge-legacy'), null);
 });
 
 test('home da CCDV-P sem simulados: estado "ainda não" com blueprint aberto, formato e skills; sem cartões de prova nem treino', () => {

@@ -8,52 +8,70 @@
         "pt": "Claude Certified Developer – Foundations",
         "en": "Claude Certified Developer – Foundations"
       },
-      "items": 53,
-      "scoredItems": 53,
+      "items": 70,
+      "scoredItems": 60,
       "minutes": 120,
       "passScaled": 720,
       "scaleMin": 100,
       "scaleMax": 1000,
       "passReference": 0.72,
+      "guideVersion": "1.1",
+      "guideEffective": "2026-12-07",
       "guideUrl": null,
       "manifest": "data/exams.json",
       "examsDir": "data/exams",
-      "itemsPerDomain": { "1": 8, "2": 17, "3": 2, "4": 1, "5": 9, "6": 6, "7": 4, "8": 6 },
+      "itemsPerDomain": { "1": 12, "2": 14, "3": 6, "4": 7, "5": 8, "6": 10, "7": 6, "8": 7 },
+      "legacyGuides": {
+        "1.0": {
+          "label": { "pt": "Guia v1.0 (julho de 2026)", "en": "Guide v1.0 (July 2026)" },
+          "items": 53,
+          "scoredItems": 53,
+          "itemsPerDomain": { "1": 8, "2": 17, "3": 2, "4": 1, "5": 9, "6": 6, "7": 4, "8": 6 },
+          "weights": { "1": 14.7, "2": 33.1, "3": 3.1, "4": 2.6, "5": 16.8, "6": 11.0, "7": 8.1, "8": 10.6 }
+        }
+      },
       "domains": {
         "1": {
           "name": { "pt": "Agentes e Workflows", "en": "Agents & Workflows" },
-          "weight": 14.7,
-          "skills": ["Agent Construction with Claude", "Agent Patterns & Frameworks", "Agent Architecture", "Agent Patterns and Frameworks"]
+          "weight": 17,
+          "skills": ["Architecture and Runtime Selection", "Agent SDK Construction and Hooks", "Agent Pattern Diagnosis"],
+          "legacySkills": ["Agent Construction with Claude", "Agent Patterns & Frameworks", "Agent Architecture", "Agent Patterns and Frameworks"]
         },
         "2": {
           "name": { "pt": "Aplicações e Integração", "en": "Applications & Integration" },
-          "weight": 33.1,
-          "skills": ["Configuration Management", "Systems Life Cycle", "Claude Application Design", "Claude API Mechanics", "Understanding Requirements", "Software Engineering Foundations"]
+          "weight": 20,
+          "skills": ["Messages API Mechanics", "Application Boundary and Surface Behavior", "Configuration and SDLC Integration", "Integration Resilience"],
+          "legacySkills": ["Configuration Management", "Systems Life Cycle", "Claude Application Design", "Claude API Mechanics", "Understanding Requirements", "Software Engineering Foundations"]
         },
         "3": {
           "name": { "pt": "Claude Code", "en": "Claude Code" },
-          "weight": 3.1,
-          "skills": ["Claude Code", "Claude Code Operation"]
+          "weight": 8,
+          "skills": ["Claude Code Operation", "Claude Code Customization and Extension"],
+          "legacySkills": ["Claude Code", "Claude Code Operation"]
         },
         "4": {
           "name": { "pt": "Avaliação, Testes e Depuração", "en": "Eval, Testing & Debugging" },
-          "weight": 2.6,
-          "skills": ["Evaluation, Testing & Debugging", "Debugging & Error Handling", "Debugging and Error Handling"]
+          "weight": 10,
+          "skills": ["Evaluation Design", "Failure-Mode Diagnosis"],
+          "legacySkills": ["Evaluation, Testing & Debugging", "Debugging & Error Handling", "Debugging and Error Handling"]
         },
         "5": {
           "name": { "pt": "Seleção e Otimização de Modelos", "en": "Model Selection & Optimization" },
-          "weight": 16.8,
-          "skills": ["LLM Fundamentals", "Technical Fundamentals", "Cost and Token Management", "Model Selection and Tradeoffs"]
+          "weight": 12,
+          "skills": ["Generation Mechanics and Model Options", "Model Tier Selection and Release Planning", "Cost Diagnosis and Optimization"],
+          "legacySkills": ["LLM Fundamentals", "Technical Fundamentals", "Cost and Token Management", "Model Selection and Tradeoffs"]
         },
         "6": {
           "name": { "pt": "Engenharia de Prompt e Contexto", "en": "Prompt & Context Engineering" },
-          "weight": 11.0,
-          "skills": ["Output Handling", "Prompt Engineering", "Context Engineering"]
+          "weight": 15,
+          "skills": ["Context Management for Long-Running Sessions", "Prompt Revision", "Structured Output and Defensive Parsing", "Grounding and Source Citation"],
+          "legacySkills": ["Output Handling", "Prompt Engineering", "Context Engineering"]
         },
         "7": {
           "name": { "pt": "Segurança e Proteção", "en": "Security & Safety" },
-          "weight": 8.1,
-          "skills": [
+          "weight": 8,
+          "skills": ["Prompt Injection and Jailbreak Defense", "Deterministic Guardrails and Least Privilege", "API Key and Credential Handling"],
+          "legacySkills": [
             "AI Application Security",
             "Claude Hooks",
             "Identity/Secrets/Key Management",
@@ -64,8 +82,9 @@
         },
         "8": {
           "name": { "pt": "Ferramentas e MCPs", "en": "Tools & MCPs" },
-          "weight": 10.6,
-          "skills": ["Tool Implementation", "MCP Server Development", "Agentic Customization"]
+          "weight": 10,
+          "skills": ["Tool Design and Response Shaping", "MCP Server Development and Integration", "Capability Mechanism Selection"],
+          "legacySkills": ["Tool Implementation", "MCP Server Development", "Agentic Customization"]
         }
       }
     },

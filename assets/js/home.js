@@ -2,7 +2,7 @@ import { h, mount, downloadJson, uploadJson } from './dom.js';
 import { t, getLang } from './i18n.js';
 import { store } from './store.js';
 import { isTrainId } from './ids.js';
-import { attemptsOfCert, trainsOfCert, localizedDomains, certName } from './certs.js';
+import { attemptsOfCert, trainsOfCert, localizedDomains, certName, guideProfile } from './certs.js';
 import { confirmDialog, notify } from './dialogs.js';
 
 const pct = (n) => `${Math.round(n * 100)}%`;
@@ -17,10 +17,16 @@ export function renderHome(root, cert, manifest, { go, rerender }) {
     const session = store.session(exam.id);
     const last = attempts.find((a) => a.examId === exam.id);
 
+    // simulado feito para um guia anterior (ex.: CCDV-F v1.0, 53 itens): continua valendo, mas é identificado
+    const legacy = guideProfile(cert, exam.guide);
+    const legacyTag = legacy?.legacy
+      ? h('span', { class: 'badge badge-legacy', title: t('legacyGuideHint', { items: legacy.items, current: cert.items }) }, legacy.label?.[getLang()] ?? `v${legacy.version}`)
+      : null;
+
     return h(
       'article',
       { class: 'exam-card' },
-      h('h3', {}, t('examName', { day: exam.day, set: exam.set })),
+      h('h3', {}, t('examName', { day: exam.day, set: exam.set }), legacyTag ? [' ', legacyTag] : null),
       h('p', { class: 'meta' }, t('examMeta', { total: exam.total, minutes: exam.minutes })),
       last ? h('p', { class: 'meta last' }, t('lastAttempt', { score: `${last.correct}/${last.total} (${pct(last.percent)})` })) : null,
       h(

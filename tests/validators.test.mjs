@@ -519,3 +519,51 @@ test('fixture base: contém só o necessário (nada de _site/ de execuções ant
   const root = makeRepo();
   assert.deepEqual(readdirSync(root).sort(), ['assets', 'data', 'docs', 'index.html', 'manifest.webmanifest', 'package.json', 'pdfs', 'scripts', 'sw.js']);
 });
+
+// ---------- versões do guia (simulados legados) ----------
+// A configuração vale para o guia ATUAL; um simulado que declara "guide" é validado contra cert.legacyGuides[versão].
+function legacyRepo({ declare = '1.0' } = {}) {
+  const root = makeRepo(); // CCDV-F com DIA1-SIM1: 4 questões (D1:1, D2:2, D5:1)
+  editJson(root, 'data/certs.json', (c) => {
+    const f = c.certs[CERT.f];
+    Object.assign(f, { guideVersion: '1.1', items: 6, scoredItems: 6, itemsPerDomain: { 1: 2, 2: 2, 5: 2 } });
+    f.legacyGuides = { '1.0': { items: 4, scoredItems: 4, itemsPerDomain: { 1: 1, 2: 2, 5: 1 }, weights: { 1: 25, 2: 25, 3: 10, 4: 10, 5: 10, 6: 10, 7: 5, 8: 5 } } };
+    for (const d of Object.values(f.domains)) d.legacySkills = ['Antiga'];
+  });
+  if (declare) editJson(root, 'data/exams.json', (m) => { m.exams[0].guide = declare; });
+  return root;
+}
+
+test('validate-data: simulado que declara o guia legado é validado contra o formato antigo (4 itens), não o atual (6)', () => {
+  ok(run('validate-data.mjs', legacyRepo()));
+});
+
+test('validate-data: sem declarar "guide", o simulado é validado contra o guia atual e a contagem antiga é reprovada', () => {
+  fails(run('validate-data.mjs', legacyRepo({ declare: null })), /\[ccdv-f\/DIA1-SIM1\] total 4 != 6 itens da prova CCDV-F/);
+});
+
+test('validate-data: guia desconhecido no manifesto é reprovado, listando as versões conhecidas', () => {
+  fails(run('validate-data.mjs', legacyRepo({ declare: '0.9' })), /guide "0\.9" desconhecido em CCDV-F \(versão atual: 1\.1; legadas: 1\.0\)/);
+});
+
+test('validate-data: a distribuição por domínio do guia legado é a antiga, e a mensagem cita a versão', () => {
+  const root = legacyRepo();
+  editJson(root, 'data/certs.json', (c) => { c.certs[CERT.f].legacyGuides['1.0'].itemsPerDomain = { 1: 2, 2: 1, 5: 1 }; });
+  fails(run('validate-data.mjs', root), /domínio D1: 1 questões, CCDV-F \(guia v1\.0\) pede 2/);
+});
+
+test('validate-data: skills antigas só são aceitas em simulado legado; no atual são reprovadas', () => {
+  const legacy = legacyRepo();
+  editJson(legacy, 'data/exams/DIA1-SIM1.json', (e) => { e.questions[0].skill = 'Antiga'; });
+  ok(run('validate-data.mjs', legacy), 'legado aceita skill antiga');
+  const current = legacyRepo({ declare: null });
+  editJson(current, 'data/certs.json', (c) => { Object.assign(c.certs[CERT.f], { items: 4, scoredItems: 4, itemsPerDomain: { 1: 1, 2: 2, 5: 1 } }); });
+  editJson(current, 'data/exams/DIA1-SIM1.json', (e) => { e.questions[0].skill = 'Antiga'; });
+  fails(run('validate-data.mjs', current), /skill "Antiga" não pertence ao domínio D1 de CCDV-F/);
+});
+
+test('validate-data: configuração de guia legado inconsistente (itens x distribuição) é reprovada', () => {
+  const root = legacyRepo();
+  editJson(root, 'data/certs.json', (c) => { c.certs[CERT.f].legacyGuides['1.0'].items = 9; });
+  fails(run('validate-data.mjs', root), /legacyGuides\["1\.0"\] itemsPerDomain soma 4, items é 9/);
+});

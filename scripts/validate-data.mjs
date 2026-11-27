@@ -6,7 +6,7 @@ import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { shareImagePaths } from './site-paths.mjs';
 import { CERT_ID_RULES, certOfExamId } from '../assets/js/ids.js';
-import { certConfigProblems } from '../assets/js/certs.js';
+import { certConfigProblems, guideProfile, allowedSkills } from '../assets/js/certs.js';
 
 // CCDV_ROOT permite apontar o script para outra pasta (usado nos testes dos validadores).
 const root = process.env.CCDV_ROOT ? resolve(process.env.CCDV_ROOT) : resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -87,16 +87,20 @@ for (const cert of certs) {
 
     if (exam.id !== entry.id) fail(`${where} id diferente do manifesto (${exam.id})`);
     if (exam.questions.length !== entry.total) fail(`${where} total ${exam.questions.length} != manifesto ${entry.total}`);
-    if (entry.total !== cert.items) fail(`${where} total ${entry.total} != ${cert.items} itens da prova ${cert.code}`);
+    // formato esperado: o do guia atual, ou o do guia anterior quando o simulado declara "guide" (simulados legados)
+    const profile = guideProfile(cert, entry.guide);
+    if (!profile) { fail(`${where} guide "${entry.guide}" desconhecido em ${cert.code} (versão atual: ${cert.guideVersion}; legadas: ${Object.keys(cert.legacyGuides ?? {}).join(', ') || 'nenhuma'})`); continue; }
+    const guideNote = profile.legacy ? ` (guia v${profile.version})` : '';
+    if (entry.total !== profile.items) fail(`${where} total ${entry.total} != ${profile.items} itens da prova ${cert.code}${guideNote}`);
     const scoredCount = exam.questions.filter((q) => q.scored !== false).length;
-    if (scoredCount !== cert.scoredItems) fail(`${where} ${scoredCount} itens pontuados, ${cert.code} tem ${cert.scoredItems} (itens não pontuados levam scored: false)`);
+    if (scoredCount !== profile.scoredItems) fail(`${where} ${scoredCount} itens pontuados, ${cert.code}${guideNote} tem ${profile.scoredItems} (itens não pontuados levam scored: false)`);
 
     const perDomain = {};
     exam.questions.forEach((q, i) => {
       const w = `${where} Q${q.num}`;
       if (q.num !== i + 1) fail(`${w} numeração fora de ordem (posição ${i + 1})`);
       if (!domainIds.includes(String(q.domain))) fail(`${w} domínio inválido: ${q.domain}`);
-      else if (!cert.domains[String(q.domain)].skills.includes(q.skill)) fail(`${w} skill "${q.skill}" não pertence ao domínio D${q.domain} de ${cert.code}`);
+      else if (!allowedSkills(cert, q.domain, profile.legacy).includes(q.skill)) fail(`${w} skill "${q.skill}" não pertence ao domínio D${q.domain} de ${cert.code}`);
       if (q.scored !== undefined && typeof q.scored !== 'boolean') fail(`${w} scored deve ser true ou false`);
       perDomain[q.domain] = (perDomain[q.domain] || 0) + 1;
       if (!['easy', 'medium', 'hard'].includes(q.difficulty)) fail(`${w} dificuldade inválida`);
@@ -128,8 +132,8 @@ for (const cert of certs) {
       if ((perDomain[d] || 0) !== count) fail(`${where} domínio D${d}: ${perDomain[d] || 0} questões, manifesto diz ${count}`);
     }
     // distribuição esperada da prova (cert.itemsPerDomain): é o contrato que o gerador de questões precisa cumprir
-    for (const [d, count] of Object.entries(cert.itemsPerDomain || {})) {
-      if ((perDomain[d] || 0) !== count) fail(`${where} domínio D${d}: ${perDomain[d] || 0} questões, ${cert.code} pede ${count}`);
+    for (const [d, count] of Object.entries(profile.itemsPerDomain || {})) {
+      if ((perDomain[d] || 0) !== count) fail(`${where} domínio D${d}: ${perDomain[d] || 0} questões, ${cert.code}${guideNote} pede ${count}`);
     }
 
     // PDFs referenciados existem (campo opcional)
