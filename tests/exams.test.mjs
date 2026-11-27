@@ -11,13 +11,19 @@ global.localStorage = {
 };
 
 const { store } = await import('../assets/js/store.js');
-const { loadManifest, loadOfficialExam, loadAllExams, loadExam, clearExamCaches } = await import('../assets/js/exams.js');
+const { loadManifest, loadOfficialExam, loadAllExams, loadExam, loadCerts, loadCert, clearExamCaches } = await import('../assets/js/exams.js');
+const { readFileSync } = await import('node:fs');
+
+// Configuração REAL das certificações (a mesma que o site baixa): o carregador a valida, então um arquivo falso preciso seria frágil.
+const CERTS_FILE = JSON.parse(readFileSync(new URL('../data/certs.json', import.meta.url), 'utf8'));
 
 // fetch simulado: tabela caminho -> resposta. Registra cada chamada.
 let calls = [];
+let certCalls = 0; // downloads de data/certs.json ficam fora de `calls` para não poluir as contagens dos testes de simulados
 let routes = {};
 global.fetch = async (path, options) => {
-  calls.push({ path, options });
+  if (path === 'data/certs.json') certCalls += 1;
+  else calls.push({ path, options });
   const route = routes[path];
   if (!route) return { ok: false, status: 404, json: async () => ({}) };
   if (route.throws) throw route.throws;
@@ -29,7 +35,8 @@ const exam = (id, nums) => ({ id, day: 1, set: 1, minutes: 120, total: nums.leng
 
 beforeEach(() => {
   calls = [];
-  routes = {};
+  certCalls = 0;
+  routes = { 'data/certs.json': { body: CERTS_FILE } };
   localStorage.clear();
   clearExamCaches();
 });
@@ -163,4 +170,76 @@ test('loadExam: falha de REDE em um simulado de origem não é escondida (não v
 test('loadExam: id que parece treino mas tem formato inválido é tratado como simulado oficial (e recusado)', async () => {
   for (const id of ['TRAIN-', 'train-abc', 'TRAIN-ABC']) await assert.rejects(loadExam(id), (e) => e.notFound === true, id);
   assert.equal(calls.length, 0);
+});
+
+// ---------- certificações ----------
+test('loadCerts: baixa data/certs.json uma vez (mesmo com chamadas simultâneas) e devolve as certificações em ordem', async () => {
+  const [a, b] = await Promise.all([loadCerts(), loadCerts()]);
+  await loadCerts();
+  assert.equal(a, b);
+  assert.equal(certCalls, 1);
+  assert.deepEqual(a.map((c) => c.id), ['ccdv-f', 'ccdv-p']);
+});
+
+test('loadCerts: falha não fica em cache; configuração sem certificação válida é erro de carga (não "não encontrado")', async () => {
+  routes['data/certs.json'] = { status: 500 };
+  await assert.rejects(loadCerts(), (e) => e.notFound !== true);
+  routes['data/certs.json'] = { body: { certs: [{ id: 'x' }] } }; // inválida: é descartada, sobra nada
+  await assert.rejects(loadCerts(), (e) => e.notFound !== true);
+  routes['data/certs.json'] = { body: CERTS_FILE };
+  assert.equal((await loadCerts()).length, 2);
+  assert.equal(certCalls, 3);
+});
+
+test('loadCerts: uma certificação malformada é descartada e as boas continuam', async () => {
+  routes['data/certs.json'] = { body: { certs: [{ ...CERTS_FILE.certs[0], items: 'muitos' }, CERTS_FILE.certs[1]] } };
+  assert.deepEqual((await loadCerts()).map((c) => c.id), ['ccdv-p']);
+});
+
+test('loadCert: certificação inexistente => "não encontrado"', async () => {
+  assert.equal((await loadCert('ccdv-p')).code, 'CCDV-P');
+  await assert.rejects(loadCert('ccdv-z'), (e) => e.notFound === true);
+});
+
+test('loadManifest: cada certificação baixa o SEU manifesto, com cache separado', async () => {
+  routes['data/exams.json'] = { body: { exams: [{ id: 'DIA1-SIM1' }] } };
+  routes['data/ccdv-p/exams.json'] = { body: { exams: [] } };
+  assert.deepEqual(await loadManifest('ccdv-p'), { exams: [] });
+  assert.deepEqual(await loadManifest('ccdv-f'), { exams: [{ id: 'DIA1-SIM1' }] });
+  assert.deepEqual(await loadManifest(), { exams: [{ id: 'DIA1-SIM1' }] }); // sem argumento: CCDV-F, como antes
+  await loadManifest('ccdv-p');
+  assert.deepEqual(fetchedPaths(), ['data/ccdv-p/exams.json', 'data/exams.json']);
+});
+
+test('loadManifest: certificação desconhecida => "não encontrado" e nada é baixado', async () => {
+  await assert.rejects(loadManifest('ccdv-z'), (e) => e.notFound === true);
+  assert.equal(calls.length, 0);
+});
+
+test('loadOfficialExam: simulado da CCDV-P vem da pasta da CCDV-P; o da CCDV-F, da pasta de sempre', async () => {
+  routes['data/ccdv-p/exams/P-DIA1-SIM1.json'] = { body: exam('P-DIA1-SIM1', [1]) };
+  routes['data/exams/DIA1-SIM1.json'] = { body: exam('DIA1-SIM1', [1]) };
+  assert.equal((await loadOfficialExam('P-DIA1-SIM1')).id, 'P-DIA1-SIM1');
+  assert.equal((await loadOfficialExam('DIA1-SIM1')).id, 'DIA1-SIM1');
+  assert.deepEqual(fetchedPaths(), ['data/ccdv-p/exams/P-DIA1-SIM1.json', 'data/exams/DIA1-SIM1.json']);
+});
+
+test('loadOfficialExam: ids da CCDV-P malformados são recusados sem baixar nada', async () => {
+  for (const id of ['P-DIA1', 'P-DIA-SIM1', 'p-DIA1-SIM1', 'P-DIA1-SIM1.json', 'PP-DIA1-SIM1', 'P-DIA1-SIM1/../x']) {
+    await assert.rejects(loadOfficialExam(id), (e) => e.notFound === true, id);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('loadAllExams: usa o manifesto da certificação (ids com prefixo)', async () => {
+  routes['data/ccdv-p/exams/P-DIA1-SIM1.json'] = { body: exam('P-DIA1-SIM1', [1]) };
+  const all = await loadAllExams({ exams: [{ id: 'P-DIA1-SIM1' }, { id: 'P-DIA1-SIM2' }] });
+  assert.deepEqual(Object.keys(all), ['P-DIA1-SIM1']);
+});
+
+test('loadExam: treino da CCDV-P é remontado a partir dos simulados da CCDV-P', async () => {
+  routes['data/ccdv-p/exams/P-DIA1-SIM1.json'] = { body: exam('P-DIA1-SIM1', [1, 2]) };
+  saveTrain('TRAIN-pp1', [['P-DIA1-SIM1', 2], ['P-DIA1-SIM1', 1]]);
+  const train = await loadExam('TRAIN-pp1');
+  assert.deepEqual(train.questions.map((q) => [q.num, q.sourceExamId, q.sourceNum]), [[1, 'P-DIA1-SIM1', 2], [2, 'P-DIA1-SIM1', 1]]);
 });

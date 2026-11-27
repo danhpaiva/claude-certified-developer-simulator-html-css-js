@@ -272,7 +272,7 @@ test('store.exportHistory -> importAttempts: ida e volta preserva treinos e tent
   store.addAttempt(att({ id: 'treino', examId: 'TRAIN-abc1', finishedAt: 2000 }));
   store.saveTrain({ id: 'TRAIN-solto', title: 'sem tentativa', refs: [['DIA1-SIM1', 3]], createdAt: 2 }); // será limpo: ninguém o usa
   const exported = JSON.parse(JSON.stringify(store.exportHistory()));
-  assert.equal(exported.version, 2);
+  assert.equal(exported.version, 3); // v3: acrescenta a certificação (cada tentativa e treino traz "cert")
   assert.deepEqual(exported.trains.map((d) => d.id), ['TRAIN-abc1']); // só os treinos que alguma tentativa usa
 
   localStorage.clear(); // "outro navegador"

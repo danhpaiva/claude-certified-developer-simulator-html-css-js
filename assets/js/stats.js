@@ -1,16 +1,16 @@
 import { h, mount, clear } from './dom.js';
-import { t } from './i18n.js';
+import { t, getLang } from './i18n.js';
 import { store } from './store.js';
 import { loadAllExams } from './exams.js';
 import { domainTotals, domainRows, overallStats, weakestDomains } from './analysis.js';
-import { PASS_REFERENCE } from './scoring.js';
+import { attemptsOfCert, localizedDomains } from './certs.js';
 
 const pct = (n) => `${Math.round(n * 100)}%`;
 
 // Página de estatísticas e evolução. Retorna dispose() para ignorar dados que cheguem depois de sair da página.
-export function renderStats(root, manifest, go) {
-  const attempts = store.attempts();
-  const back = h('p', { class: 'crumbs' }, h('a', { href: '#/' }, '← ' + t('back')));
+export function renderStats(root, cert, manifest, go) {
+  const attempts = attemptsOfCert(store.attempts(), cert.id, store.train);
+  const back = h('p', { class: 'crumbs' }, h('a', { href: `#/${cert.id}/` }, '← ' + t('back')));
 
   if (attempts.length === 0) {
     mount(root, back, h('section', { class: 'hero' }, h('h1', { class: 'page-title' }, t('statsTitle')), h('p', { class: 'lede' }, t('noAttemptsYet'))));
@@ -49,7 +49,7 @@ export function renderStats(root, manifest, go) {
   loadAllExams(manifest).then((examsById) => {
     if (!active) return;
     const totals = domainTotals(attempts, examsById, store.train);
-    const rows = domainRows(manifest.domains, totals);
+    const rows = domainRows(localizedDomains(cert, getLang()), totals);
 
     const chart = h(
       'div',
@@ -82,7 +82,7 @@ export function renderStats(root, manifest, go) {
       : null;
 
     clear(domainSection);
-    mount(domainSection, h('h2', {}, t('domainPerformance')), chart, weaknessSection, h('h2', { class: 'stats-subtitle' }, t('progressOverTime')), renderProgressChart(attempts, avgPercent));
+    mount(domainSection, h('h2', {}, t('domainPerformance')), chart, weaknessSection, h('h2', { class: 'stats-subtitle' }, t('progressOverTime')), renderProgressChart(attempts, avgPercent, cert.passReference));
   });
 
   return () => {
@@ -91,7 +91,7 @@ export function renderStats(root, manifest, go) {
 }
 
 // Gráfico de evolução (linha em SVG puro)
-function renderProgressChart(attempts, avgPercent) {
+function renderProgressChart(attempts, avgPercent, PASS_REFERENCE) {
   const width = 800;
   const height = 300;
   const padding = { top: 20, right: 40, bottom: 40, left: 60 };
@@ -123,6 +123,6 @@ function renderProgressChart(attempts, avgPercent) {
       ...points.map((p) => h('circle', { cx: p.x, cy: p.y, r: 4, class: 'chart-point' })),
       ...points.map((p) => h('text', { x: p.x, y: height - padding.bottom + 20, class: 'chart-label', 'text-anchor': 'middle' }, t('attemptLabel', { n: recent.length - p.index }))),
     ),
-    h('div', { class: 'chart-legend' }, h('span', { class: 'legend-item' }, '—— ' + t('avgScore')), h('span', { class: 'legend-item legend-ref' }, '– – – ' + t('legendRef'))),
+    h('div', { class: 'chart-legend' }, h('span', { class: 'legend-item' }, '—— ' + t('avgScore')), h('span', { class: 'legend-item legend-ref' }, '– – – ' + t('legendRef', { pct: Math.round(PASS_REFERENCE * 100) }))),
   );
 }

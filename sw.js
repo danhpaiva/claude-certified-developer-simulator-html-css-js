@@ -1,4 +1,4 @@
-// Service Worker do Simulador CCDV-F (PWA offline).
+// Service Worker do Simulador Claude Certified Developer (PWA offline).
 //
 // - O build troca CACHE_VERSION pelo hash do commit e preenche PRECACHE com todos os arquivos do site
 //   (menos PDFs, que são guardados quando abertos). Cada deploy tem o próprio cache.

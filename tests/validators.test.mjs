@@ -52,17 +52,36 @@ const question = (num, domain, stem, over = {}) => {
     options: ['Opção A', 'Opção B', 'Opção C', 'Opção D'],
     explanation: `Porque sim (${lang}).`,
   });
-  return { num, domain, difficulty: 'easy', answer: [0], n: 1, source: 'https://docs.anthropic.com/x', verified: '2026-11', pt: content('pt'), en: content('en'), ...over };
+  return { num, domain, skill: 'Skill', difficulty: 'easy', answer: [0], n: 1, source: 'https://docs.anthropic.com/x', verified: '2026-11', pt: content('pt'), en: content('en'), ...over };
 };
 
 const DOMAINS = { 1: 14.7, 2: 33.1, 3: 3.1, 4: 2.6, 5: 16.8, 6: 11.0, 7: 8.1, 8: 10.6 };
+const P_DOMAINS = { 1: 17, 2: 20, 3: 12, 4: 10, 5: 12, 6: 8, 7: 11, 8: 10 };
 
-function writeExam(root, id, questions, extra = {}) {
+// Configuração sintética das duas certificações (formato de data/certs.json). Os números de itens são pequenos de propósito:
+// writeExam os mantém iguais ao simulado que acabou de escrever, assim cada teste só precisa descrever o defeito que quer provocar.
+const certConfig = (id, code, weights, manifest, examsDir) => ({
+  id, code, name: { pt: code, en: code }, items: 4, scoredItems: 4, minutes: 120, passScaled: 720, scaleMin: 100, scaleMax: 1000, passReference: 0.72, guideUrl: null, manifest, examsDir,
+  domains: Object.fromEntries(Object.entries(weights).map(([d, weight]) => [d, { name: { pt: `D${d}`, en: `D${d}` }, weight, skills: ['Skill', 'Outra'] }])),
+});
+const CERT = { f: 0, p: 1 }; // posição em certs.json
+const examsFile = (cert) => (cert === 'ccdv-p' ? 'data/ccdv-p/exams.json' : 'data/exams.json');
+const examsDirOf = (cert) => (cert === 'ccdv-p' ? 'data/ccdv-p/exams' : 'data/exams');
+
+function writeExam(root, id, questions, extra = {}, cert = id.startsWith('P-') ? 'ccdv-p' : 'ccdv-f') {
   const perDomain = {};
   for (const q of questions) perDomain[q.domain] = (perDomain[q.domain] || 0) + 1;
-  write(root, `data/exams/${id}.json`, JSON.stringify({ id, day: 1, set: 1, minutes: 120, total: questions.length, questions }));
+  write(root, `${examsDirOf(cert)}/${id}.json`, JSON.stringify({ id, day: 1, set: 1, minutes: 120, total: questions.length, questions }));
   const entry = { id, day: 1, set: 1, total: questions.length, domains: perDomain, ...extra };
-  if (existsSync(join(root, 'data/exams.json'))) editJson(root, 'data/exams.json', (m) => m.exams.push(entry));
+  if (existsSync(join(root, examsFile(cert)))) editJson(root, examsFile(cert), (m) => m.exams.push(entry));
+  // a configuração da certificação acompanha o simulado escrito (itens e itens pontuados)
+  if (existsSync(join(root, 'data/certs.json'))) {
+    editJson(root, 'data/certs.json', (c) => {
+      const target = c.certs.find((x) => x.id === cert);
+      target.items = questions.length;
+      target.scoredItems = questions.filter((q) => q.scored !== false).length;
+    });
+  }
   return entry;
 }
 
@@ -70,7 +89,9 @@ function writeExam(root, id, questions, extra = {}) {
 function makeRepo() {
   const root = mkdtempSync(join(tmpdir(), 'ccdv-validators-'));
   created.push(root);
-  write(root, 'data/exams.json', JSON.stringify({ domains: Object.fromEntries(Object.entries(DOMAINS).map(([id, weight]) => [id, { name: `D${id}`, weight }])), exams: [] }));
+  write(root, 'data/certs.json', JSON.stringify({ version: 1, certs: [certConfig('ccdv-f', 'CCDV-F', DOMAINS, 'data/exams.json', 'data/exams'), certConfig('ccdv-p', 'CCDV-P', P_DOMAINS, 'data/ccdv-p/exams.json', 'data/ccdv-p/exams')] }));
+  write(root, 'data/exams.json', JSON.stringify({ exams: [] }));
+  write(root, 'data/ccdv-p/exams.json', JSON.stringify({ exams: [] })); // CCDV-P "em breve": zero simulados é um estado válido
   write(root, 'pdfs/dia1/sim1/prova.pdf', '%PDF-1.4');
   writeExam(root, 'DIA1-SIM1', [question(1, 1, 'Primeira'), question(2, 2, 'Segunda'), question(3, 2, 'Terceira'), question(4, 5, 'Quarta')], { pdfs: { pt_prova: 'pdfs/dia1/sim1/prova.pdf' } });
 
@@ -116,10 +137,26 @@ test('validate-data: repositório válido passa', () => {
 });
 
 const dataDefects = [
-  ['manifesto sem simulados', /manifesto sem simulados/, (r) => editJson(r, 'data/exams.json', (m) => { m.exams = []; })],
-  ['só 7 domínios', /esperava 8 domínios, achei 7/, (r) => editJson(r, 'data/exams.json', (m) => { delete m.domains[8]; })],
-  ['pesos que não somam 100', /pesos dos domínios somam/, (r) => editJson(r, 'data/exams.json', (m) => { m.domains[1].weight = 40; })],
-  ['arquivo do simulado ausente', /arquivo ausente: data\/exams\/DIA1-SIM1\.json/, (r) => remove(r, 'data/exams/DIA1-SIM1.json')],
+  ['nenhuma certificação com simulados', /nenhuma certificação tem simulados/, (r) => editJson(r, 'data/exams.json', (m) => { m.exams = []; })],
+  ['só 7 domínios', /\[ccdv-f\] esperava 8 domínios, achei 7/, (r) => editJson(r, 'data/certs.json', (c) => { delete c.certs[CERT.f].domains[8]; })],
+  ['pesos que não somam 100', /\[ccdv-f\] pesos dos domínios somam/, (r) => editJson(r, 'data/certs.json', (c) => { c.certs[CERT.f].domains[1].weight = 40; })],
+  ['CCDV-P com 7 domínios (a mensagem cita a certificação)', /\[ccdv-p\] esperava 8 domínios, achei 7/, (r) => editJson(r, 'data/certs.json', (c) => { delete c.certs[CERT.p].domains[8]; })],
+  ['CCDV-P com pesos que não somam 100', /\[ccdv-p\] pesos dos domínios somam 90\.0/, (r) => editJson(r, 'data/certs.json', (c) => { c.certs[CERT.p].domains[1].weight = 7; })],
+  ['data/certs.json ausente', /data\/certs\.json ilegível/, (r) => remove(r, 'data/certs.json')],
+  ['data/certs.json sem certificações', /data\/certs\.json ilegível ou sem certificações/, (r) => write(r, 'data/certs.json', '{"certs":[]}')],
+  ['certificação sem regra de id em ids.js', /certificação "ccdv-z" sem regra de id/, (r) => editJson(r, 'data/certs.json', (c) => { c.certs.push({ ...c.certs[CERT.p], id: 'ccdv-z', code: 'CCDV-Z' }); })],
+  ['certificação do ids.js ausente da configuração', /ids\.js conhece a certificação "ccdv-p"/, (r) => editJson(r, 'data/certs.json', (c) => { c.certs.pop(); })],
+  ['ids de certificação repetidos', /ids de certificação repetidos/, (r) => editJson(r, 'data/certs.json', (c) => { c.certs.push(c.certs[CERT.f]); })],
+  ['manifesto da CCDV-P ausente', /\[ccdv-p\] manifesto ausente: data\/ccdv-p\/exams\.json/, (r) => remove(r, 'data/ccdv-p/exams.json')],
+  ['manifesto sem lista de simulados', /"exams" deve ser uma lista/, (r) => write(r, 'data/ccdv-p/exams.json', '{"exams":"x"}')],
+  ['simulado da CCDV-F com id da CCDV-P no manifesto', /\[ccdv-f\/P-DIA1-SIM1\] id fora do formato da certificação ccdv-f/, (r) => editJson(r, 'data/exams.json', (m) => { m.exams.push({ id: 'P-DIA1-SIM1', total: 4, domains: {} }); })],
+  ['skill que não pertence ao domínio', /Q1 skill "Inventada" não pertence ao domínio D1 de CCDV-F/, (r) => editJson(r, 'data/exams/DIA1-SIM1.json', (e) => { e.questions[0].skill = 'Inventada'; })],
+  ['questão sem skill', /Q1 skill "undefined" não pertence/, (r) => editJson(r, 'data/exams/DIA1-SIM1.json', (e) => { delete e.questions[0].skill; })],
+  ['nº de itens diferente do da prova', /total 4 != 53 itens da prova CCDV-F/, (r) => editJson(r, 'data/certs.json', (c) => { c.certs[CERT.f].items = 53; })],
+  ['distribuição por domínio diferente da esperada', /domínio D1: 1 questões, CCDV-F pede 2/, (r) => editJson(r, 'data/certs.json', (c) => { c.certs[CERT.f].itemsPerDomain = { 1: 2, 2: 2 }; c.certs[CERT.f].items = 4; })],
+  ['scored com tipo errado', /Q1 scored deve ser true ou false/, (r) => editJson(r, 'data/exams/DIA1-SIM1.json', (e) => { e.questions[0].scored = 'nao'; })],
+  ['item não pontuado em prova que só tem pontuados', /3 itens pontuados, CCDV-F tem 4/, (r) => editJson(r, 'data/exams/DIA1-SIM1.json', (e) => { e.questions[0].scored = false; })],
+  ['arquivo do simulado ausente', /\[ccdv-f\/DIA1-SIM1\] arquivo ausente: data\/exams\/DIA1-SIM1\.json/, (r) => remove(r, 'data/exams/DIA1-SIM1.json')],
   ['id diferente do manifesto', /id diferente do manifesto/, (r) => editJson(r, 'data/exams/DIA1-SIM1.json', (e) => { e.id = 'DIA9-SIM9'; })],
   ['total diferente do manifesto', /total 4 != manifesto 5/, (r) => editJson(r, 'data/exams.json', (m) => { m.exams[0].total = 5; })],
   ['contagem por domínio diferente', /domínio D2: 2 questões, manifesto diz 3/, (r) => editJson(r, 'data/exams.json', (m) => { m.exams[0].domains['2'] = 3; })],
@@ -138,7 +175,8 @@ const dataDefects = [
   ['source inválida', /source inválida/, (r) => editJson(r, 'data/exams/DIA1-SIM1.json', (e) => { e.questions[0].source = 'docs/x'; })],
   ['verified fora do formato AAAA-MM', /verified deve ser AAAA-MM/, (r) => editJson(r, 'data/exams/DIA1-SIM1.json', (e) => { e.questions[0].verified = '2026-13'; })],
   ['PDF referenciado ausente', /PDF ausente \(pt_prova\)/, (r) => remove(r, 'pdfs/dia1/sim1/prova.pdf')],
-  ['arquivo de dados órfão', /DIA7-SIM7\.json não está no manifesto/, (r) => write(r, 'data/exams/DIA7-SIM7.json', '{}')],
+  ['arquivo de dados órfão', /DIA7-SIM7\.json não está no manifesto de CCDV-F/, (r) => write(r, 'data/exams/DIA7-SIM7.json', '{}')],
+  ['arquivo de dados órfão da CCDV-P', /data\/ccdv-p\/exams\/P-DIA7-SIM7\.json não está no manifesto de CCDV-P/, (r) => write(r, 'data/ccdv-p/exams/P-DIA7-SIM7.json', '{}')],
   ['enunciado repetido entre simulados', /enunciado duplicado de DIA1-SIM1 Q1/, (r) => writeExam(r, 'DIA1-SIM2', [question(1, 1, 'Primeira')])],
   ['index.html referencia arquivo inexistente', /referencia arquivo inexistente \(href\): assets\/style\/main\.css/, (r) => remove(r, 'assets/style/main.css')],
   ['index.html sem viewport', /index\.html sem name="viewport"/, (r) => editText(r, 'index.html', (s) => s.replace('name="viewport"', 'name="vp"'))],
@@ -235,6 +273,93 @@ test('viés de tamanho: múltipla resposta com as corretas sempre mais longas é
   assert.match(result.out, /múltipla resposta: corretas = \d+\.\d\dx/);
 });
 
+// ---------- certificações: CCDV-P ----------
+test('validate-data: a CCDV-P com ZERO simulados (estado "em breve") passa e a mensagem lista as duas certificações', () => {
+  const result = run('validate-data.mjs', makeRepo());
+  ok(result);
+  assert.match(result.out, /2 certificação\(ões\) \(CCDV-F: 1 simulado\(s\); CCDV-P: 0 simulado\(s\)\)/);
+});
+
+test('validate-data: a CCDV-P sem a pasta de simulados (nunca criada) também passa', () => {
+  const root = makeRepo();
+  assert.ok(!existsSync(join(root, 'data/ccdv-p/exams')));
+  ok(run('validate-data.mjs', root));
+});
+
+// CCDV-P sintética: 5 questões pontuadas + 1 não pontuada (scored: false), como a prova real (60 + 10, em miniatura).
+const pQuestions = () => [
+  question(1, 1, 'P primeira'), question(2, 2, 'P segunda'), question(3, 3, 'P terceira'), question(4, 4, 'P quarta'), question(5, 5, 'P quinta'),
+  question(6, 6, 'P piloto', { scored: false }),
+];
+
+test('validate-data: simulado da CCDV-P com itens não pontuados (scored: false) passa quando bate com a configuração', () => {
+  const root = makeRepo();
+  writeExam(root, 'P-DIA1-SIM1', pQuestions());
+  const result = run('validate-data.mjs', root);
+  ok(result);
+  assert.match(result.out, /CCDV-P: 1 simulado/);
+});
+
+test('validate-data: a CCDV-P exige a contagem de itens pontuados da configuração (60 + 10, em miniatura: 5 + 1)', () => {
+  const root = makeRepo();
+  writeExam(root, 'P-DIA1-SIM1', pQuestions());
+  editJson(root, 'data/certs.json', (c) => { c.certs[CERT.p].scoredItems = 4; });
+  fails(run('validate-data.mjs', root), /\[ccdv-p\/P-DIA1-SIM1\] 5 itens pontuados, CCDV-P tem 4/);
+});
+
+test('validate-data: a CCDV-P exige a distribuição de itens por domínio da configuração', () => {
+  const root = makeRepo();
+  writeExam(root, 'P-DIA1-SIM1', pQuestions());
+  editJson(root, 'data/certs.json', (c) => { c.certs[CERT.p].itemsPerDomain = { 1: 2, 2: 1, 3: 1, 4: 1, 5: 1 }; });
+  fails(run('validate-data.mjs', root), /\[ccdv-p\/P-DIA1-SIM1\] domínio D1: 1 questões, CCDV-P pede 2/);
+});
+
+test('validate-data: id sem prefixo na CCDV-P (ou com prefixo na CCDV-F) é recusado, com a certificação na mensagem', () => {
+  const root = makeRepo();
+  editJson(root, 'data/ccdv-p/exams.json', (m) => { m.exams.push({ id: 'DIA1-SIM1', total: 4, domains: {} }); });
+  fails(run('validate-data.mjs', root), /\[ccdv-p\/DIA1-SIM1\] id fora do formato da certificação ccdv-p/);
+});
+
+test('validate-data: enunciado repetido DENTRO da CCDV-P é erro; o mesmo enunciado em certificações diferentes não é', () => {
+  const same = makeRepo();
+  writeExam(same, 'P-DIA1-SIM1', [question(1, 1, 'Primeira'), question(2, 2, 'Segunda'), question(3, 2, 'Terceira'), question(4, 5, 'Quarta')]); // mesmos enunciados da CCDV-F
+  ok(run('validate-data.mjs', same));
+
+  const dup = makeRepo();
+  writeExam(dup, 'P-DIA1-SIM1', [question(1, 1, 'Única'), question(2, 2, 'B'), question(3, 2, 'C'), question(4, 5, 'D')]);
+  writeExam(dup, 'P-DIA1-SIM2', [question(1, 1, 'Única')]);
+  fails(run('validate-data.mjs', dup), /\[ccdv-p\/P-DIA1-SIM2\] Q1 enunciado duplicado de P-DIA1-SIM1 Q1/);
+});
+
+test('validate-data: viés de tamanho também é testado nos simulados da CCDV-P (mensagem cita a certificação)', () => {
+  const root = makeRepo();
+  const questions = Array.from({ length: 10 }, (_, i) => question(i + 1, 1 + (i % 2), `P viés ${i}`));
+  for (const q of questions) setLen(q, 0, LONG);
+  writeExam(root, 'P-DIA1-SIM1', questions);
+  fails(run('validate-data.mjs', root), /\[ccdv-p\/P-DIA1-SIM1\] \(pt\): a alternativa correta é a MAIS LONGA em 10\/10/);
+});
+
+test('validate-data: um defeito na CCDV-P não é escondido por a CCDV-F estar boa (e vice-versa): ambos são listados', () => {
+  const root = makeRepo();
+  remove(root, 'pdfs/dia1/sim1/prova.pdf'); // defeito na CCDV-F
+  editJson(root, 'data/certs.json', (c) => { delete c.certs[CERT.p].domains[8]; }); // defeito na CCDV-P
+  const result = run('validate-data.mjs', root);
+  fails(result, /3 problema\(s\)/); // PDF ausente + 7 domínios + pesos que deixam de somar 100
+  assert.match(result.out, /\[ccdv-p\] esperava 8 domínios/);
+  assert.match(result.out, /PDF ausente/);
+});
+
+test('build + verify-build: simulado da CCDV-P vai ao pré-cache; faltar um deles no pré-cache reprova', () => {
+  const root = makeRepo();
+  writeExam(root, 'P-DIA1-SIM1', pQuestions());
+  ok(run('build.mjs', root));
+  ok(run('verify-build.mjs', root));
+  const sw = read(root, '_site/sw.js');
+  assert.match(sw, /"\.\/data\/ccdv-p\/exams\/P-DIA1-SIM1\.json"/);
+  editText(root, '_site/sw.js', (s) => s.replace('  "./data/ccdv-p/exams/P-DIA1-SIM1.json",\n', ''));
+  fails(run('verify-build.mjs', root), /PRECACHE sem o simulado P-DIA1-SIM1 de CCDV-P: \.\/data\/ccdv-p\/exams\/P-DIA1-SIM1\.json/);
+});
+
 // ======================= check-js =======================
 test('check-js: código válido passa e conta os arquivos', () => {
   const result = run('check-js.mjs', makeRepo());
@@ -272,7 +397,7 @@ test('check-js: ignora arquivos que não são JS', () => {
 // ======================= build =======================
 test('build: gera _site com a estrutura esperada', () => {
   const root = builtRepo();
-  for (const rel of ['index.html', 'sw.js', 'manifest.webmanifest', '.nojekyll', 'assets/js/main.js', 'data/exams.json', 'pdfs/dia1/sim1/prova.pdf', 'docs/screenshots/share.png']) {
+  for (const rel of ['index.html', 'sw.js', 'manifest.webmanifest', '.nojekyll', 'assets/js/main.js', 'data/exams.json', 'data/certs.json', 'data/ccdv-p/exams.json', 'pdfs/dia1/sim1/prova.pdf', 'docs/screenshots/share.png']) {
     assert.ok(existsSync(join(root, '_site', rel)), `_site/${rel} deveria existir`);
   }
   assert.ok(!existsSync(join(root, '_site/scripts')), 'scripts/ não vai ao ar');
@@ -304,7 +429,7 @@ test('build: grava a versão e a lista de pré-cache no sw.js (sem PDFs, docs ne
   assert.match(sw, /const CACHE_VERSION = 'abc1234';/);
   const precache = JSON.parse(sw.match(/const PRECACHE = (\[[\s\S]*?\]);/)[1]);
   assert.equal(precache[0], './');
-  for (const expected of ['./index.html', './manifest.webmanifest', './assets/js/util.js', './data/exams.json', './assets/icons/icon-512.png']) assert.ok(precache.includes(expected), expected);
+  for (const expected of ['./index.html', './manifest.webmanifest', './assets/js/util.js', './data/exams.json', './data/certs.json', './data/ccdv-p/exams.json', './assets/icons/icon-512.png']) assert.ok(precache.includes(expected), expected);
   for (const entry of precache) {
     assert.ok(!entry.startsWith('./pdfs/') && !entry.startsWith('./docs/') && entry !== './sw.js', `não deveria listar ${entry}`);
   }
@@ -353,7 +478,10 @@ const siteDefects = [
   ['sw.js sem CACHE_VERSION', /sw\.js sem CACHE_VERSION/, (r) => editText(r, '_site/sw.js', (s) => s.replace(/const CACHE_VERSION = '[^']*';/, ''))],
   ['PRECACHE ilegível', /PRECACHE ilegível/, (r) => editText(r, '_site/sw.js', (s) => s.replace(/const PRECACHE = \[[\s\S]*?\];/, 'const PRECACHE = [oops];'))],
   ['PRECACHE sem um módulo JS', /PRECACHE não inclui o módulo \.\/assets\/js\/util\.js/, (r) => editText(r, '_site/sw.js', (s) => s.replace('  "./assets/js/util.js",\n', ''))],
-  ['PRECACHE sem o manifesto de simulados', /PRECACHE sem \.\/data\/exams\.json/, (r) => editText(r, '_site/sw.js', (s) => s.replace('  "./data/exams.json",\n', ''))],
+  ['PRECACHE sem o manifesto de simulados da CCDV-F', /PRECACHE sem o manifesto de CCDV-F: \.\/data\/exams\.json/, (r) => editText(r, '_site/sw.js', (s) => s.replace('  "./data/exams.json",\n', ''))],
+  ['PRECACHE sem o manifesto da CCDV-P', /PRECACHE sem o manifesto de CCDV-P: \.\/data\/ccdv-p\/exams\.json/, (r) => editText(r, '_site/sw.js', (s) => s.replace('  "./data/ccdv-p/exams.json",\n', ''))],
+  ['PRECACHE sem a configuração das certificações', /PRECACHE sem \.\/data\/certs\.json/, (r) => editText(r, '_site/sw.js', (s) => s.replace('  "./data/certs.json",\n', ''))],
+  ['_site sem data/certs.json', /_site\/data\/certs\.json ilegível/, (r) => remove(r, '_site/data/certs.json')],
   ['PRECACHE lista arquivo inexistente', /PRECACHE lista arquivo inexistente: \.\/assets\/fantasma\.js/, (r) => editText(r, '_site/sw.js', (s) => s.replace('"./index.html",', '"./index.html",\n  "./assets/fantasma.js",'))],
   ['PRECACHE incluindo PDF', /PRECACHE não deve incluir PDFs/, (r) => editText(r, '_site/sw.js', (s) => s.replace('"./index.html",', '"./index.html",\n  "./pdfs/dia1/sim1/prova.pdf",'))],
   ['PRECACHE quase vazio', /PRECACHE com apenas 1 item/, (r) => editText(r, '_site/sw.js', (s) => s.replace(/const PRECACHE = \[[\s\S]*?\];/, 'const PRECACHE = ["./"];'))],

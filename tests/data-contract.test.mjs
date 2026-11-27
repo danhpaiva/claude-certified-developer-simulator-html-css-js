@@ -2,16 +2,24 @@
 // Se alguém (ou um gerador de questões) quebrar uma regra, o CI mostra exatamente qual questão.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { certOfExamId } from '../assets/js/ids.js';
 
-const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'exams');
+const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LETTERS = 'ABCDE';
-const exams = readdirSync(dir)
-  .filter((f) => f.endsWith('.json'))
-  .sort()
-  .map((f) => ({ file: f, ...JSON.parse(readFileSync(join(dir, f), 'utf8')) }));
+const readJson = (rel) => JSON.parse(readFileSync(join(repo, rel), 'utf8'));
+// Todas as certificações (data/certs.json) e os simulados REAIS de cada uma. A CCDV-P pode ter zero simulados (pasta inexistente).
+const certs = readJson('data/certs.json').certs;
+const certData = certs.map((cert) => {
+  const manifest = readJson(cert.manifest);
+  const dir = join(repo, cert.examsDir);
+  const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json')).sort() : [];
+  const exams = files.map((f) => ({ file: f, cert: cert.id, ...JSON.parse(readFileSync(join(dir, f), 'utf8')) }));
+  return { cert, manifest, exams };
+});
+const exams = certData.flatMap((c) => c.exams);
 const cases = exams.flatMap((e) => e.questions.flatMap((q) => ['pt', 'en'].map((lang) => ({ where: `${e.id} Q${q.num} (${lang})`, q, lang, c: q[lang] }))));
 const questions = exams.flatMap((e) => e.questions.map((q) => ({ where: `${e.id} Q${q.num}`, q })));
 
@@ -94,15 +102,17 @@ test('alternativas não são iguais ao enunciado nem começam com a letra ("A) .
 });
 
 // ---------- enunciados ----------
-test('nenhum enunciado igual entre simulados (nem dentro do mesmo), em PT e em EN', () => {
+test('nenhum enunciado igual entre simulados da MESMA certificação (nem dentro do mesmo), em PT e em EN', () => {
   const bad = [];
-  for (const lang of ['pt', 'en']) {
-    const seen = new Map();
-    for (const e of exams) {
-      for (const q of e.questions) {
-        const key = norm(q[lang].stem);
-        if (seen.has(key)) bad.push(`${e.id} Q${q.num} (${lang}) repete ${seen.get(key)}`);
-        else seen.set(key, `${e.id} Q${q.num}`);
+  for (const { cert, exams: list } of certData) {
+    for (const lang of ['pt', 'en']) {
+      const seen = new Map();
+      for (const e of list) {
+        for (const q of e.questions) {
+          const key = norm(q[lang].stem);
+          if (seen.has(key)) bad.push(`[${cert.id}] ${e.id} Q${q.num} (${lang}) repete ${seen.get(key)}`);
+          else seen.set(key, `${e.id} Q${q.num}`);
+        }
       }
     }
   }
@@ -167,4 +177,73 @@ test('nenhum texto tem espaços sobrando nas pontas nem marcadores « »', () =>
     }
   }
   expectNone(bad, 'texto sujo');
+});
+
+// ---------- contrato POR CERTIFICAÇÃO ----------
+test('cada certificação tem o manifesto no lugar que a configuração diz e todos os simulados listados existem (e só eles)', () => {
+  const bad = [];
+  for (const { cert, manifest, exams: list } of certData) {
+    const listed = manifest.exams.map((e) => e.id).sort();
+    const onDisk = list.map((e) => e.id).sort();
+    if (listed.join() !== onDisk.join()) bad.push(`[${cert.id}] manifesto lista ${listed} mas a pasta tem ${onDisk}`);
+  }
+  expectNone(bad, 'manifesto x arquivos');
+});
+
+test('o id de cada simulado pertence à certificação em cujo manifesto ele está (prefixo "P-" só na CCDV-P)', () => {
+  const bad = [];
+  for (const { cert, exams: list } of certData) for (const e of list) if (certOfExamId(e.id) !== cert.id) bad.push(`[${cert.id}] ${e.id}`);
+  expectNone(bad, 'id fora da certificação');
+});
+
+test('cada simulado tem o nº de itens, de itens pontuados e a distribuição por domínio da configuração da certificação', () => {
+  const bad = [];
+  for (const { cert, exams: list } of certData) {
+    for (const e of list) {
+      if (e.questions.length !== cert.items) bad.push(`[${cert.id}] ${e.id}: ${e.questions.length} itens, esperado ${cert.items}`);
+      const scored = e.questions.filter((q) => q.scored !== false).length;
+      if (scored !== cert.scoredItems) bad.push(`[${cert.id}] ${e.id}: ${scored} pontuados, esperado ${cert.scoredItems}`);
+      for (const [d, n] of Object.entries(cert.itemsPerDomain)) {
+        const real = e.questions.filter((q) => String(q.domain) === d).length;
+        if (real !== n) bad.push(`[${cert.id}] ${e.id}: D${d} tem ${real}, esperado ${n}`);
+      }
+    }
+  }
+  expectNone(bad, 'formato do simulado');
+});
+
+test('domínio e skill de toda questão existem na configuração da certificação', () => {
+  const bad = [];
+  for (const { cert, exams: list } of certData) {
+    for (const e of list) {
+      for (const q of e.questions) {
+        const domain = cert.domains[String(q.domain)];
+        if (!domain) bad.push(`[${cert.id}] ${e.id} Q${q.num}: domínio ${q.domain}`);
+        else if (!domain.skills.includes(q.skill)) bad.push(`[${cert.id}] ${e.id} Q${q.num}: skill "${q.skill}" fora do D${q.domain}`);
+      }
+    }
+  }
+  expectNone(bad, 'domínio/skill');
+});
+
+test('itens não pontuados só existem em certificações que os têm (scored: false) e scored é sempre booleano', () => {
+  const bad = [];
+  for (const { cert, exams: list } of certData) {
+    for (const e of list) {
+      for (const q of e.questions) {
+        if (q.scored !== undefined && typeof q.scored !== 'boolean') bad.push(`[${cert.id}] ${e.id} Q${q.num}: scored não booleano`);
+        if (q.scored === false && cert.scoredItems === cert.items) bad.push(`[${cert.id}] ${e.id} Q${q.num}: scored:false numa prova sem itens não pontuados`);
+      }
+    }
+  }
+  expectNone(bad, 'scored');
+});
+
+test('CCDV-F continua com seus 9 simulados de 53 questões; CCDV-P ainda não tem simulados publicados (e isso é válido)', () => {
+  const f = certData.find((c) => c.cert.id === 'ccdv-f');
+  const p = certData.find((c) => c.cert.id === 'ccdv-p');
+  assert.equal(f.exams.length, 9);
+  assert.ok(f.exams.every((e) => e.questions.length === 53));
+  assert.equal(p.exams.length, 0);
+  assert.deepEqual(p.manifest.exams, []);
 });

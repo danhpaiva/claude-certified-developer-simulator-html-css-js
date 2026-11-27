@@ -6,8 +6,10 @@ import { renderExam } from './exam.js';
 import { renderResult, missingAttempt } from './result.js';
 import { renderTrain } from './train.js';
 import { renderStats } from './stats.js';
-import { loadManifest, loadExam } from './exams.js';
-import { createRouter } from './router.js';
+import { renderMenu } from './menu.js';
+import { loadCerts, loadManifest, loadExam } from './exams.js';
+import { createRouter, certHash } from './router.js';
+import { initialHash } from './certs.js';
 
 const root = document.getElementById('app');
 
@@ -24,23 +26,65 @@ function showLoading() {
 
 function showError(kind) {
   clear(root);
+  currentCert = null; // a tela de erro não pertence a nenhuma certificação (não herda a da tela anterior)
+  onMenu = false;
+  applyCertChrome();
   root.append(h('p', { class: 'status status-error', role: 'alert' }, kind === 'notFound' ? t('notFound') : t('loadError')), h('p', {}, h('a', { href: '#/' }, t('back'))));
+}
+
+// "O usuário abriu o menu nesta aba": vale só para a aba (sessionStorage), nunca persiste entre visitas.
+const MENU_FLAG = 'ccdv.menu';
+function setMenuRequested(on) {
+  try {
+    if (on) sessionStorage.setItem(MENU_FLAG, '1');
+    else sessionStorage.removeItem(MENU_FLAG);
+  } catch {
+    /* sem sessionStorage: só perde a conveniência */
+  }
+}
+function menuRequested() {
+  try {
+    return sessionStorage.getItem(MENU_FLAG) === '1';
+  } catch {
+    return false;
+  }
+}
+
+// Certificação da tela atual (null no menu): define o título, o selo e o link da marca no cabeçalho.
+let currentCert = null;
+let onMenu = false;
+
+function applyCertChrome() {
+  const lang = getLang();
+  document.title = currentCert ? `${currentCert.code} · ${t('appTitle')}` : t('appTitle');
+  const chip = document.getElementById('cert-chip');
+  chip.hidden = !currentCert;
+  chip.textContent = currentCert ? currentCert.code : '';
+  if (currentCert) chip.title = t('certChip', { code: currentCert.code }) + ' — ' + (currentCert.name[lang] ?? currentCert.code);
+  document.getElementById('switch-cert').hidden = onMenu; // "Trocar de prova" fica em todas as telas, menos no próprio menu
+  document.querySelector('.brand').setAttribute('href', currentCert ? certHash(currentCert.id) : '#/');
 }
 
 // Desenha a tela pedida e devolve o dispose dela (se houver).
 function show(view) {
   clear(root);
+  currentCert = view.cert ?? null;
+  onMenu = view.name === 'menu';
+  if (currentCert) store.setPref('cert', currentCert.id); // próxima visita abre direto nela (ver initialHash)
+  setMenuRequested(onMenu); // F5 no menu continua no menu; ao entrar numa prova a marca cai
+  applyCertChrome();
   switch (view.name) {
-    case 'train': return renderTrain(root, view.manifest, go);
-    case 'stats': return renderStats(root, view.manifest, go);
-    case 'exam': return renderExam(root, view.exam, view.mode, go);
-    case 'result': return renderResult(root, view.exam, view.manifest, view.attempt, { timeUp: view.timeUp }, go);
+    case 'menu': return renderMenu(root, view.entries, go);
+    case 'train': return renderTrain(root, view.cert, view.manifest, go);
+    case 'stats': return renderStats(root, view.cert, view.manifest, go);
+    case 'exam': return renderExam(root, view.cert, view.exam, view.mode, go);
+    case 'result': return renderResult(root, view.cert, view.exam, view.attempt, { timeUp: view.timeUp }, go);
     case 'missingAttempt': return missingAttempt(root);
-    default: return renderHome(root, view.manifest, { go, rerender: route });
+    default: return renderHome(root, view.cert, view.manifest, { go, rerender: route });
   }
 }
 
-const router = createRouter({ loadManifest, loadExam, getAttempt: (id) => store.attempt(id), showLoading, showError, show });
+const router = createRouter({ loadCerts, loadManifest, loadExam, getAttempt: (id) => store.attempt(id), getTrain: (id) => store.train(id), showLoading, showError, show });
 
 async function route() {
   await router.navigate(location.hash);
@@ -49,7 +93,7 @@ async function route() {
 
 // ---------- cromo da página: idioma e tema ----------
 function applyChrome() {
-  document.title = t('appTitle');
+  applyCertChrome();
   document.querySelectorAll('[data-i18n]').forEach((el) => (el.textContent = t(el.dataset.i18n)));
   document.querySelectorAll('[data-i18n-label]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nLabel)));
   const langBtn = document.getElementById('lang-toggle');
@@ -83,7 +127,23 @@ setLang(detectLang(store.getPref('lang', null)));
 applyTheme(store.getPref('theme', null));
 applyChrome();
 window.addEventListener('hashchange', route);
-route();
+
+// Abertura do site SEM rota: vai direto para a última certificação (ou a única que o histórico já usou); na primeira
+// visita fica no menu. Só vale aqui, uma vez: depois, "#/" é o menu (botão "Trocar de prova"), sem redirecionar.
+async function boot() {
+  const bare = ['', '#', '#/'].includes(location.hash);
+  if (bare) {
+    try {
+      const certs = await loadCerts();
+      const target = initialHash({ lastCert: store.getPref('cert', null), certIds: certs.map((c) => c.id), attempts: store.attempts(), getTrainDef: store.train, menuRequested: menuRequested() });
+      if (target) history.replaceState(null, '', target); // substitui a entrada: "voltar" não prende o usuário num redirecionamento
+    } catch {
+      /* sem a configuração, route() mostra o erro de carga */
+    }
+  }
+  route();
+}
+boot();
 
 // Modal de ajuda com atalhos
 const helpDialog = document.createElement('dialog');

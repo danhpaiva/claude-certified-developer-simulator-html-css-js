@@ -1,6 +1,8 @@
 // Carregamento (com cache em memória) do manifesto e dos simulados, oficiais e de treino.
 import { store } from './store.js';
-import { buildTrainExam, isTrainId } from './analysis.js';
+import { buildTrainExam } from './analysis.js';
+import { isTrainId, certOfExamId, DEFAULT_CERT } from './ids.js';
+import { certConfigProblems } from './certs.js';
 
 // Erro "o recurso não existe" (vira a tela "não encontrado"). Falha de rede, 5xx e JSON quebrado NÃO são isso:
 // são "não foi possível carregar" e o usuário pode tentar de novo.
@@ -12,27 +14,59 @@ async function fetchJson(path) {
   return response.json();
 }
 
-let manifestPromise = null;
+let certsPromise = null;
+const manifestCache = new Map();
 const officialCache = new Map();
 
 // Só para testes: esquece o que está em cache.
 export function clearExamCaches() {
-  manifestPromise = null;
+  certsPromise = null;
+  manifestCache.clear();
   officialCache.clear();
 }
 
-export const loadManifest = () =>
-  (manifestPromise ||= fetchJson('data/exams.json').catch((error) => {
-    manifestPromise = null; // falha não fica em cache: a próxima tentativa baixa de novo
-    throw error;
-  }));
+// Configuração das certificações (data/certs.json), em ordem. Uma entrada malformada é descartada, não derruba o site.
+export const loadCerts = () =>
+  (certsPromise ||= fetchJson('data/certs.json')
+    .then((file) => {
+      const certs = (Array.isArray(file?.certs) ? file.certs : []).filter((cert) => certConfigProblems(cert).length === 0);
+      if (!certs.length) throw new Error('data/certs.json sem certificações válidas');
+      return certs;
+    })
+    .catch((error) => {
+      certsPromise = null; // falha não fica em cache: a próxima tentativa baixa de novo
+      throw error;
+    }));
+
+export async function loadCert(certId) {
+  const cert = (await loadCerts()).find((c) => c.id === certId);
+  if (!cert) throw notFound('certification not found');
+  return cert;
+}
+
+// Manifesto de simulados de uma certificação ({ exams: [...] }). Sem argumento: CCDV-F (compatibilidade).
+export function loadManifest(certId = DEFAULT_CERT) {
+  if (!manifestCache.has(certId)) {
+    manifestCache.set(
+      certId,
+      loadCert(certId)
+        .then((cert) => fetchJson(cert.manifest))
+        .catch((error) => {
+          manifestCache.delete(certId); // idem: sem cache de falha
+          throw error;
+        }),
+    );
+  }
+  return manifestCache.get(certId);
+}
 
 export function loadOfficialExam(id) {
-  if (!/^DIA\d+-SIM\d+$/.test(id)) return Promise.reject(notFound('not found'));
+  const certId = certOfExamId(id);
+  if (!certId) return Promise.reject(notFound('not found'));
   if (!officialCache.has(id)) {
     officialCache.set(
       id,
-      fetchJson(`data/exams/${id}.json`).catch((error) => {
+      loadCert(certId).then((cert) => fetchJson(`${cert.examsDir}/${id}.json`)).catch((error) => {
         officialCache.delete(id); // idem: sem cache de falha
         throw error.status === 404 ? Object.assign(error, { notFound: true }) : error;
       }),

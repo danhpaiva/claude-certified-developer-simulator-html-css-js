@@ -1,8 +1,8 @@
 <div align="center">
 
-# Simulador CCDV-F
+# Simulador Claude Certified Developer
 
-**Simulados para o Claude Certified Developer – Foundations**, em português e inglês.<br>
+**Simulados para o Claude Certified Developer – Foundations (CCDV-F) e Professional (CCDV-P)**, em português e inglês.<br>
 HTML, CSS e JavaScript puros. Sem frameworks, sem bundler, sem servidor.
 
 [![CI](https://github.com/danhpaiva/claude-certified-developer-simulator-html-css-js/actions/workflows/ci.yml/badge.svg)](https://github.com/danhpaiva/claude-certified-developer-simulator-html-css-js/actions/workflows/ci.yml)
@@ -30,7 +30,8 @@ HTML, CSS e JavaScript puros. Sem frameworks, sem bundler, sem servidor.
 
 - [Recursos](#recursos)
 - [Capturas de tela](#capturas-de-tela)
-- [Sobre o exame](#sobre-o-exame)
+- [Sobre os exames](#sobre-os-exames)
+- [Várias certificações](#várias-certificações)
 - [Como as questões foram feitas](#como-as-questões-foram-feitas)
 - [Rodar localmente](#rodar-localmente)
 - [Testes e validação](#testes-e-validação)
@@ -44,14 +45,15 @@ HTML, CSS e JavaScript puros. Sem frameworks, sem bundler, sem servidor.
 
 ## Recursos
 
-- **Simulados de 53 questões**, como no exame real, em **português e inglês**. A troca de idioma funciona a qualquer momento, até no meio da prova, sem perder as respostas.
+- **Duas certificações, isoladas entre si:** ao abrir o site você escolhe a prova (CCDV-F ou CCDV-P). Simulados, treino de erros, estatísticas, histórico e exportação nunca se misturam, e o botão **Trocar de prova** está em todas as telas.
+- **Simulados no formato de cada exame:** 53 questões no CCDV-F; 70 itens no CCDV-P (60 pontuados e 10 não pontuados, como no exame real). Tudo em **português e inglês**. A troca de idioma funciona a qualquer momento, até no meio da prova, sem perder as respostas.
 - **Modo prova:** cronômetro de 120 minutos e correção só no final.
 - **Modo estudo:** sem limite de tempo; verifique cada resposta e leia a explicação, com o link da fonte, na hora.
 - **Resposta única e múltipla resposta** ("Selecione N"). Nas de múltipla resposta, acerta-se só com o conjunto exato, como no exame.
 - **Navegador de questões**, marcação para revisão e atalhos de teclado (`←` `→` navegam, `A`–`E` marcam, `F` marca para revisão).
 - **Resultado por domínio**, com os pesos do blueprint oficial, revisão filtrável (todas, erradas, marcadas, sem resposta) e exportação em JSON.
 - **Andamento e histórico** salvos no navegador. Você pode fechar a aba e continuar depois.
-- **Exportar e importar o histórico** (JSON) para levar o progresso a outro navegador. A importação valida tipo e faixa de cada campo, recalcula os percentuais, descarta duplicatas e informa quantos itens foram aceitos, repetidos ou recusados.
+- **Exportar e importar o histórico** (JSON, formato v3, por certificação; os formatos v1 e v2 continuam sendo importados) para levar o progresso a outro navegador. A importação valida tipo e faixa de cada campo, recalcula os percentuais, descarta duplicatas e informa quantos itens foram aceitos, repetidos ou recusados.
 - **PDFs** de prova e gabarito (PT e EN) de cada simulado, para estudar offline ou imprimir.
 - **Tema claro e escuro**, layout responsivo e navegação por teclado.
 - **Funciona offline:** depois do primeiro acesso, o site abre e as provas rodam sem internet (service worker com pré-cache de todo o site). Os PDFs ficam disponíveis offline depois de abertos uma vez.
@@ -70,9 +72,11 @@ HTML, CSS e JavaScript puros. Sem frameworks, sem bundler, sem servidor.
 
 </div>
 
-## Sobre o exame
+## Sobre os exames
 
 > **Nomes:** "**Dia N · Simulado M**" é a ordem de estudo (dia do plano e número do simulado no dia). **D1 a D8** são os *domínios* do blueprint. São coisas diferentes.
+
+### CCDV-F (Foundations)
 
 Os simulados seguem o **Exam Guide CCDV-F v1.0** (julho de 2026): 53 itens em 120 minutos, escolha única e múltipla resposta, nota escalada de 100 a 1.000 com corte em **720**. Cada simulado respeita o peso dos domínios:
 
@@ -88,6 +92,34 @@ Os simulados seguem o **Exam Guide CCDV-F v1.0** (julho de 2026): 53 itens em 12
 | D8 · Tools & MCPs | 10,6% | 6 |
 
 > A nota do exame real é escalada. O simulador mostra a referência de **72% de acertos** (≥ 39 de 53) apenas como estimativa grosseira, não como a conversão oficial.
+
+### CCDV-P (Professional)
+
+Segue o **Exam Guide CCDV-P v1.0** (novembro de 2026): **70 itens, dos quais 60 pontuados e 10 não pontuados** (a prova real não os identifica), escolha única e múltipla resposta ("Selecione N"), **120 minutos**, nota escalada com corte em **720** (100 a 1.000). O relatório do exame mostra o percentual de acerto por domínio, mas o resultado vem da nota total.
+
+| Domínio | Peso | Itens por simulado |
+| --- | ---: | ---: |
+| D1 · Advanced Agent Architecture and Orchestration | 17% | 12 |
+| D2 · Production Integration, Reliability, and Knowledge Grounding | 20% | 14 |
+| D3 · Observability and Production Monitoring | 12% | 8 |
+| D4 · Advanced Debugging and Incident Response | 10% | 7 |
+| D5 · Evaluation Engineering and Quality Assurance | 12% | 8 |
+| D6 · Cost and Latency Optimization at Scale | 8% | 6 |
+| D7 · Runtime Guardrails and Production Security | 11% | 8 |
+| D8 · Agent Fleet Operations for Software Delivery | 10% | 7 |
+
+**Estado atual:** o CCDV-P está publicado **sem simulados ainda** (aparece com o selo "em breve", com blueprint, skills e formato da prova). A geração das questões é uma etapa separada; o contrato de dados que ela precisa cumprir está em [`docs/ccdv-p-data-contract.md`](docs/ccdv-p-data-contract.md).
+
+**Itens não pontuados:** no dado, o gerador marca esses itens com `"scored": false`. Eles aparecem na prova como qualquer outra questão (o candidato não os distingue), são corrigidos e listados na revisão, mas **não entram na nota, no percentual nem nas estatísticas por domínio**. Sem o campo, toda questão vale nota (é o caso do CCDV-F).
+
+## Várias certificações
+
+- **Menu de entrada:** na primeira visita o site mostra um cartão por certificação (nome, código, itens, duração, corte, simulados disponíveis e um resumo do seu histórico). Depois, ele abre direto na última prova escolhida; quem já tinha histórico só do CCDV-F cai direto nele, nunca preso no menu. **Trocar de prova** (cabeçalho, em todas as telas) volta ao menu.
+- **Rotas:** `#/` (menu), `#/ccdv-f/`, `#/ccdv-p/`, `#/<prova>/exam/<id>`, `#/<prova>/result/<id>`, `#/<prova>/train`, `#/<prova>/stats`. Os links antigos (`#/exam/DIA1-SIM1`, `#/result/...`, `#/train`, `#/stats`) continuam valendo e resolvem para o CCDV-F (ou para a certificação do id).
+- **Ids:** `DIA{n}-SIM{m}` (CCDV-F, formato original) e `P-DIA{n}-SIM{m}` (CCDV-P). Ficam globalmente únicos, então o armazenamento e os arquivos exportados não precisam de namespace extra. A regra de formato vive em um só módulo (`assets/js/ids.js`).
+- **Dados já salvos:** nada é migrado nem reescrito. A certificação de cada tentativa é **derivada do id** (de um treino, das questões que ele referencia); o histórico antigo vale como CCDV-F.
+- **Configuração:** `data/certs.json` define, por certificação, itens, itens pontuados, duração, corte, referência de percentual, domínios (nome PT/EN e peso), skills e onde ficam o manifesto e os simulados. Adicionar simulados não exige mudar código.
+- **Título e PWA:** o nome é genérico ("Simulador Claude Certified Developer"), pois uma única instalação atende as duas provas; o título da aba passa a mostrar o código da prova aberta.
 
 ## Como as questões foram feitas
 
@@ -120,7 +152,7 @@ npm test
 Executa duas verificações (só precisa do Node 20 ou superior):
 
 - **`check:js`:** sintaxe de todos os módulos JavaScript.
-- **`validate`:** manifesto com 8 domínios e pesos somando 100; estrutura de cada questão; quantidade de respostas coerente; 4 opções nas de resposta única e 5 nas de múltipla resposta; PT e EN com o mesmo número de opções; enunciados duplicados entre simulados; fontes válidas; PDFs existentes; e referências do `index.html`.
+- **`validate`:** valida **cada certificação** com as regras de `data/certs.json` (8 domínios e pesos somando 100; nº de itens e de itens pontuados por simulado; distribuição por domínio; skills válidas; ids no formato da certificação); estrutura de cada questão; quantidade de respostas coerente; 4 opções nas de resposta única e 5 nas de múltipla resposta; PT e EN com o mesmo número de opções; enunciados duplicados dentro de cada certificação; viés de tamanho das alternativas; fontes válidas; PDFs existentes; e referências do `index.html`. Uma certificação pode ter zero simulados.
 
 ## CI/CD
 
@@ -150,12 +182,16 @@ Configuração única no GitHub: **Settings → Pages → Build and deployment �
 ```
 index.html               página única, rotas por hash
 assets/style/main.css    estilos (tokens CSS, tema escuro, responsivo)
-assets/js/               módulos ES: main (tela), router (rotas e carga de dados), home, exam, result, train, stats,
+assets/js/               módulos ES: main (tela), router (rotas e carga de dados), menu, home, exam, result, train, stats,
                          question, dialogs (confirmação/aviso acessíveis), exams (carregamento),
-                         session, analysis e importer (lógica pura, testada), scoring, store, i18n, rich, dom
+                         ids (formato dos ids e certificação de cada um), certs, session, analysis e importer
+                         (lógica pura, testada), scoring, store, i18n, rich, dom
 assets/icons/            ícones do PWA (PNG) e o logo em SVG
-data/exams.json          manifesto (domínios, pesos, simulados, PDFs)
-data/exams/DIA1-SIM1.json    questões de cada simulado (PT + EN, respostas, explicações)
+data/certs.json          configuração das certificações (itens, duração, corte, domínios, pesos, skills)
+data/exams.json          manifesto de simulados do CCDV-F (simulados, PDFs)
+data/exams/DIA1-SIM1.json    questões de cada simulado do CCDV-F (PT + EN, respostas, explicações)
+data/ccdv-p/exams.json   manifesto do CCDV-P (hoje sem simulados)
+data/ccdv-p/exams/       simulados do CCDV-P (P-DIA1-SIM1.json, ...)
 pdfs/dia1/sim1/              PDFs de cada simulado (prova e gabarito, PT e EN)
 scripts/                 validate-data, check-js, build, verify-build (CI e deploy);
                          generate-icons.py (gera os PNGs de assets/icons/, requer Pillow)
@@ -165,7 +201,7 @@ docs/screenshots/        imagens deste README
 
 ## Adicionar um novo simulado
 
-Os simulados são gerados fora do site e exportados no formato do repositório: os dados vão para `data/exams/DIAn-SIMm.json` e o manifesto `data/exams.json` é atualizado com o novo item. Os PDFs são **opcionais**: se fornecidos, vão para `pdfs/diaN/simM/` e o campo `pdfs` no manifesto aponta para eles; caso contrário, o campo `pdfs` é omitido e o site não exibe a linha de links.
+Os simulados são gerados fora do site e exportados no formato do repositório. **CCDV-F:** os dados vão para `data/exams/DIAn-SIMm.json` e o manifesto `data/exams.json` é atualizado com o novo item. **CCDV-P:** os dados vão para `data/ccdv-p/exams/P-DIAn-SIMm.json` e o manifesto `data/ccdv-p/exams.json` é atualizado (formato em [`docs/ccdv-p-data-contract.md`](docs/ccdv-p-data-contract.md)). Os PDFs são **opcionais**: se fornecidos, vão para `pdfs/diaN/simM/` e o campo `pdfs` no manifesto aponta para eles; caso contrário, o campo `pdfs` é omitido e o site não exibe a linha de links.
 
 Depois de adicionar os arquivos:
 
@@ -184,12 +220,14 @@ O site lê o manifesto e passa a exibir o novo simulado sem nenhuma mudança de 
 | ✅ | Simulados do Dia 1 (Simulado 1, 2 e 3, 159 questões) em PT e EN |
 | ✅ | Site estático com modo prova, modo estudo, histórico e PDFs |
 | ✅ | CI e deploy em workflows separados |
+| ✅ | Menu com duas certificações (CCDV-F e CCDV-P), dados e histórico isolados por prova |
+| 🔜 | Simulados do CCDV-P (hoje publicado sem questões) |
 | 🔜 | Plano de 14 dias, com até 3 simulados por dia, aumentando a dificuldade |
 | 🔜 | Ajustar os próximos simulados aos domínios em que o desempenho foi pior |
 
 ## Privacidade
 
-Tudo roda no seu navegador. O histórico e o andamento ficam só no `localStorage` do navegador, e nada é enviado a servidor. "Exportar resultado" baixa um JSON local, útil para decidir o que estudar a seguir.
+Tudo roda no seu navegador. O histórico e o andamento ficam só no `localStorage` do navegador, e nada é enviado a servidor. "Exportar resultado" baixa um JSON local (com a certificação), útil para decidir o que estudar a seguir. "Exportar histórico" baixa só a certificação aberta (`ccdv-history-<prova>.json`); "Limpar histórico" também apaga só a aberta.
 
 ## Contribuir e reportar erros
 

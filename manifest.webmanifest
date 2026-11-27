@@ -1,7 +1,7 @@
 {
-  "name": "Simulador CCDV-F",
-  "short_name": "CCDV-F",
-  "description": "Simulados para o Claude Certified Developer – Foundations em português e inglês",
+  "name": "Simulador Claude Certified Developer",
+  "short_name": "Simulador CCDV",
+  "description": "Simulados para as certificações Claude Certified Developer (Foundations e Professional) em português e inglês",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#faf8f5",

@@ -1,8 +1,10 @@
 // Lógica pura (sem DOM) de treino e estatísticas, separada das telas para poder ser testada.
 import { isCorrect } from './scoring.js';
+import { isScored } from './certs.js';
+import { TRAIN_ID_PATTERN, isTrainId } from './ids.js';
 
-export const TRAIN_ID_PATTERN = /^TRAIN-[a-z0-9]+$/;
-export const isTrainId = (id) => typeof id === 'string' && TRAIN_ID_PATTERN.test(id);
+// Os formatos de id vivem em ids.js; reexportados aqui para não quebrar quem já importava daqui.
+export { TRAIN_ID_PATTERN, isTrainId };
 
 const findQuestion = (exam, num) => exam?.questions.find((q) => q.num === num) ?? null;
 
@@ -49,11 +51,12 @@ export function latestOutcomes(attempts, examsById, getTrainDef) {
 
 export const wrongKeys = (outcomes) => [...outcomes].filter(([, ok]) => !ok).map(([key]) => key);
 
-// Acertos por domínio somando todas as tentativas (simulados e treinos).
+// Acertos por domínio somando todas as tentativas (simulados e treinos). Itens não pontuados ficam de fora.
 export function domainTotals(attempts, examsById, getTrainDef) {
   const totals = {};
   for (const attempt of attempts) {
     for (const { question, given } of resolveAttempt(attempt, examsById, getTrainDef)) {
+      if (!isScored(question)) continue;
       const row = (totals[question.domain] ||= { correct: 0, total: 0 });
       row.total += 1;
       if (isCorrect(question, given)) row.correct += 1;

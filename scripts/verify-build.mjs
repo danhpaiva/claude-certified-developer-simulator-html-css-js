@@ -59,8 +59,31 @@ for (const file of jsFiles) {
   const entry = './' + file.slice(site.length + 1).split('\\').join('/');
   if (!listed.has(entry)) fail(`PRECACHE não inclui o módulo ${entry} (o site não abriria offline)`);
 }
-for (const required of ['./', './index.html', './manifest.webmanifest', './assets/style/main.css', './data/exams.json']) {
+for (const required of ['./', './index.html', './manifest.webmanifest', './assets/style/main.css', './data/certs.json']) {
   if (!listed.has(required)) fail(`PRECACHE sem ${required}`);
+}
+
+// ---------- dados de TODAS as certificações no pré-cache (senão a certificação não abriria offline) ----------
+let certs = [];
+try {
+  certs = JSON.parse(readFileSync(join(site, 'data/certs.json'), 'utf8')).certs;
+  if (!Array.isArray(certs) || !certs.length) throw new Error('sem certificações');
+} catch (error) {
+  fail(`_site/data/certs.json ilegível: ${error.message}`);
+}
+for (const cert of certs) {
+  const manifestEntry = `./${cert.manifest}`;
+  if (!listed.has(manifestEntry)) fail(`PRECACHE sem o manifesto de ${cert.code}: ${manifestEntry}`);
+  let exams = [];
+  try {
+    exams = JSON.parse(readFileSync(join(site, cert.manifest), 'utf8')).exams || [];
+  } catch {
+    fail(`_site/${cert.manifest} ilegível (${cert.code})`);
+  }
+  for (const exam of exams) {
+    const entry = `./${cert.examsDir}/${exam.id}.json`;
+    if (!listed.has(entry)) fail(`PRECACHE sem o simulado ${exam.id} de ${cert.code}: ${entry}`);
+  }
 }
 
 // ---------- imagem de compartilhamento ----------
@@ -73,4 +96,4 @@ if (errors.length) {
   for (const e of errors) console.error('  - ' + e);
   process.exit(1);
 }
-console.log(`✓ _site/ coerente: versão ${version}, ${jsFiles.length} módulos versionados, ${precache.length} itens no pré-cache, ${images.length} imagem(ns) de compartilhamento.`);
+console.log(`✓ _site/ coerente: versão ${version}, ${jsFiles.length} módulos versionados, ${precache.length} itens no pré-cache (${certs.length} certificação(ões)), ${images.length} imagem(ns) de compartilhamento.`);

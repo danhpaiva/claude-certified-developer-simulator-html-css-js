@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "certs": [
+    {
+      "id": "ccdv-f",
+      "code": "CCDV-F",
+      "name": {
+        "pt": "Claude Certified Developer – Foundations",
+        "en": "Claude Certified Developer – Foundations"
+      },
+      "items": 53,
+      "scoredItems": 53,
+      "minutes": 120,
+      "passScaled": 720,
+      "scaleMin": 100,
+      "scaleMax": 1000,
+      "passReference": 0.72,
+      "guideUrl": null,
+      "manifest": "data/exams.json",
+      "examsDir": "data/exams",
+      "itemsPerDomain": { "1": 8, "2": 17, "3": 2, "4": 1, "5": 9, "6": 6, "7": 4, "8": 6 },
+      "domains": {
+        "1": {
+          "name": { "pt": "Agentes e Workflows", "en": "Agents & Workflows" },
+          "weight": 14.7,
+          "skills": ["Agent Construction with Claude", "Agent Patterns & Frameworks", "Agent Architecture", "Agent Patterns and Frameworks"]
+        },
+        "2": {
+          "name": { "pt": "Aplicações e Integração", "en": "Applications & Integration" },
+          "weight": 33.1,
+          "skills": ["Configuration Management", "Systems Life Cycle", "Claude Application Design", "Claude API Mechanics", "Understanding Requirements", "Software Engineering Foundations"]
+        },
+        "3": {
+          "name": { "pt": "Claude Code", "en": "Claude Code" },
+          "weight": 3.1,
+          "skills": ["Claude Code", "Claude Code Operation"]
+        },
+        "4": {
+          "name": { "pt": "Avaliação, Testes e Depuração", "en": "Eval, Testing & Debugging" },
+          "weight": 2.6,
+          "skills": ["Evaluation, Testing & Debugging", "Debugging & Error Handling", "Debugging and Error Handling"]
+        },
+        "5": {
+          "name": { "pt": "Seleção e Otimização de Modelos", "en": "Model Selection & Optimization" },
+          "weight": 16.8,
+          "skills": ["LLM Fundamentals", "Technical Fundamentals", "Cost and Token Management", "Model Selection and Tradeoffs"]
+        },
+        "6": {
+          "name": { "pt": "Engenharia de Prompt e Contexto", "en": "Prompt & Context Engineering" },
+          "weight": 11.0,
+          "skills": ["Output Handling", "Prompt Engineering", "Context Engineering"]
+        },
+        "7": {
+          "name": { "pt": "Segurança e Proteção", "en": "Security & Safety" },
+          "weight": 8.1,
+          "skills": [
+            "AI Application Security",
+            "Claude Hooks",
+            "Identity/Secrets/Key Management",
+            "Guardrails and Safe Deployment",
+            "Identity, Secrets and Key Management",
+            "Identity, Secrets, and Key Management"
+          ]
+        },
+        "8": {
+          "name": { "pt": "Ferramentas e MCPs", "en": "Tools & MCPs" },
+          "weight": 10.6,
+          "skills": ["Tool Implementation", "MCP Server Development", "Agentic Customization"]
+        }
+      }
+    },
+    {
+      "id": "ccdv-p",
+      "code": "CCDV-P",
+      "name": {
+        "pt": "Claude Certified Developer – Professional",
+        "en": "Claude Certified Developer – Professional"
+      },
+      "items": 70,
+      "scoredItems": 60,
+      "minutes": 120,
+      "passScaled": 720,
+      "scaleMin": 100,
+      "scaleMax": 1000,
+      "passReference": 0.72,
+      "guideUrl": null,
+      "manifest": "data/ccdv-p/exams.json",
+      "examsDir": "data/ccdv-p/exams",
+      "itemsPerDomain": { "1": 12, "2": 14, "3": 8, "4": 7, "5": 8, "6": 6, "7": 8, "8": 7 },
+      "domains": {
+        "1": {
+          "name": { "pt": "Arquitetura Avançada de Agentes e Orquestração", "en": "Advanced Agent Architecture and Orchestration" },
+          "weight": 17,
+          "skills": ["Multi-Agent Orchestration", "Durable Execution and State Management", "Architecture Selection at Scale", "Context and Memory Architecture"]
+        },
+        "2": {
+          "name": { "pt": "Integração em Produção, Confiabilidade e Fundamentação de Conhecimento", "en": "Production Integration, Reliability, and Knowledge Grounding" },
+          "weight": 20,
+          "skills": ["Reliability Engineering for Claude Services", "Scale and Throughput Management", "Production MCP and Change Management", "Retrieval and Knowledge Grounding at Scale"]
+        },
+        "3": {
+          "name": { "pt": "Observabilidade e Monitoramento em Produção", "en": "Observability and Production Monitoring" },
+          "weight": 12,
+          "skills": ["Telemetry and Instrumentation", "Production Monitoring and Alerting", "Trace Analysis at Scale"]
+        },
+        "4": {
+          "name": { "pt": "Depuração Avançada e Resposta a Incidentes", "en": "Advanced Debugging and Incident Response" },
+          "weight": 10,
+          "skills": ["Complex Failure Diagnosis", "Incident Response and Learning Loops"]
+        },
+        "5": {
+          "name": { "pt": "Engenharia de Avaliação e Garantia de Qualidade", "en": "Evaluation Engineering and Quality Assurance" },
+          "weight": 12,
+          "skills": ["Evaluation System Design", "LLM-as-Judge Engineering", "Online Quality Measurement"]
+        },
+        "6": {
+          "name": { "pt": "Otimização de Custo e Latência em Escala", "en": "Cost and Latency Optimization at Scale" },
+          "weight": 8,
+          "skills": ["Cost Architecture at Scale", "Latency Engineering"]
+        },
+        "7": {
+          "name": { "pt": "Guardrails em Tempo de Execução e Segurança em Produção", "en": "Runtime Guardrails and Production Security" },
+          "weight": 11,
+          "skills": ["Runtime Guardrail Systems", "Threat Defense and Adversarial Testing for Agentic Systems", "Identity, Secrets, and Audit at Scale"]
+        },
+        "8": {
+          "name": { "pt": "Operação de Frotas de Agentes para Entrega de Software", "en": "Agent Fleet Operations for Software Delivery" },
+          "weight": 10,
+          "skills": [
+            "Parallel Agent Orchestration for Engineering Work",
+            "Verification and AI Code Review Operations",
+            "Unattended and Event-Driven Agent Operations",
+            "Organization-Wide Coding Agent Configuration"
+          ]
+        }
+      }
+    }
+  ]
+}

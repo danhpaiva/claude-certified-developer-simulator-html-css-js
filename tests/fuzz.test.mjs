@@ -14,6 +14,8 @@ global.localStorage = {
 
 const { normalizeAttempt, normalizeTrain, parseHistory, MAX_ATTEMPTS_PER_IMPORT } = await import('../assets/js/importer.js');
 const { store } = await import('../assets/js/store.js');
+const { isOfficialExamId, isTrainId } = await import('../assets/js/ids.js');
+const { certOfTrainDef } = await import('../assets/js/certs.js');
 
 const SEED = 20261110;
 const CASES = 600;
@@ -66,7 +68,8 @@ function makeGen(seed) {
     const total = 1 + int(60);
     return {
       id: `att-${i}-${int(1e6)}`,
-      examId: rand() < 0.7 ? `DIA${1 + int(3)}-SIM${1 + int(3)}` : `TRAIN-${(1e6 + int(1e6)).toString(36)}`,
+      examId: rand() < 0.35 ? `DIA${1 + int(3)}-SIM${1 + int(3)}` : rand() < 0.5 ? `P-DIA${1 + int(3)}-SIM${1 + int(3)}` : `TRAIN-${(1e6 + int(1e6)).toString(36)}`,
+      ...(rand() < 0.4 ? { cert: pick(['ccdv-f', 'ccdv-p', 'ccdv-z', 'CCDV-F', '', 5, null, '__proto__', 'x'.repeat(30)]) } : {}), // v3: a certificação do arquivo pode mentir
       finishedAt: 1_700_000_000_000 + int(1e9),
       mode: pick(['exam', 'study', 'x', 1]),
       lang: pick(['pt', 'en', 'fr']),
@@ -93,7 +96,8 @@ function makeGen(seed) {
     return {
       id: `TRAIN-${(1e6 + i).toString(36)}`,
       title: pick(['Treino', '  espaços  ', 'x'.repeat(500), '', '   ', 42]),
-      refs: Array.from({ length: int(5) }, () => pick([[`DIA1-SIM${1 + int(3)}`, 1 + int(60)], ['DIA1-SIM1', 0], ['../x', 1], ['DIA1-SIM1'], 'x', null, ['DIA1-SIM1', 1.5]])),
+      ...(rand() < 0.3 ? { cert: pick(['ccdv-f', 'ccdv-p', 'ccdv-z', 5]) } : {}),
+      refs: Array.from({ length: int(5) }, () => pick([[`DIA1-SIM${1 + int(3)}`, 1 + int(60)], [`P-DIA1-SIM${1 + int(3)}`, 1 + int(60)], ['DIA1-SIM1', 0], ['../x', 1], ['DIA1-SIM1'], 'x', null, ['DIA1-SIM1', 1.5]])),
       createdAt: pick([1_700_000_000_000, NaN, 'x', undefined]),
     };
   }
@@ -106,7 +110,7 @@ function makeGen(seed) {
       case 4: return { attempts: value(), trains: value() };
       case 5: return { attempts: Array.from({ length: MAX_ATTEMPTS_PER_IMPORT + int(20) }, () => validAttempt(i)) }; // acima do limite
       case 6: return JSON.parse('{"__proto__":{"polluted":true},"attempts":[{"__proto__":{"polluted":true},"id":"a","examId":"DIA1-SIM1","finishedAt":1,"total":1,"correct":1,"answers":{"__proto__":[1],"constructor":[1]}}]}');
-      default: return { version: 2, attempts: [corrupted(i), corrupted(i)], trains: [validTrain(i), corrupted(i)] };
+      default: return { version: pick([1, 2, 3, 3, 4, 0, '3']), attempts: [corrupted(i), corrupted(i)], trains: [validTrain(i), corrupted(i)] };
     }
   }
   return { rand, int, pick, value, object, corrupted, validAttempt, validTrain, payload };
@@ -118,7 +122,7 @@ const isInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 function assertCleanAttempt(a, where) {
   assert.ok(a && typeof a === 'object' && !Array.isArray(a), `${where}: não é objeto`);
   assert.match(a.id, /^[A-Za-z0-9._+-]{1,120}$/, `${where}: id`);
-  assert.match(a.examId, /^(DIA\d{1,3}-SIM\d{1,3}|TRAIN-[a-z0-9]+)$/, `${where}: examId`);
+  assert.ok(isOfficialExamId(a.examId) || isTrainId(a.examId), `${where}: examId`);
   assert.ok(Number.isFinite(a.finishedAt) && a.finishedAt > 0, `${where}: finishedAt`);
   assert.ok(['exam', 'study'].includes(a.mode), `${where}: mode`);
   assert.ok(['pt', 'en'].includes(a.lang), `${where}: lang`);
@@ -141,8 +145,9 @@ function assertCleanTrain(d, where) {
   assert.ok(typeof d.title === 'string' && d.title.length >= 1 && d.title.length <= 80 && d.title === d.title.trim(), `${where}: title`);
   assert.ok(Array.isArray(d.refs) && d.refs.length >= 1 && d.refs.length <= 500, `${where}: refs`);
   for (const ref of d.refs) {
-    assert.ok(Array.isArray(ref) && ref.length === 2 && /^DIA\d{1,3}-SIM\d{1,3}$/.test(ref[0]) && isInt(ref[1], 1, 500), `${where}: ref`);
+    assert.ok(Array.isArray(ref) && ref.length === 2 && isOfficialExamId(ref[0]) && isInt(ref[1], 1, 500), `${where}: ref`);
   }
+  assert.notEqual(certOfTrainDef(d), null, `${where}: treino com certificações misturadas`);
   assert.ok(Number.isFinite(d.createdAt), `${where}: createdAt`);
   assert.deepEqual(Object.keys(d).sort(), ['createdAt', 'id', 'refs', 'title'], `${where}: só os campos conhecidos`);
 }
@@ -161,7 +166,12 @@ test(`fuzz: normalizeAttempt / normalizeTrain nunca lançam e só devolvem objet
   for (let i = 0; i < CASES; i++) {
     const raw = i % 3 === 0 ? gen.value() : i % 3 === 1 ? gen.corrupted(i) : gen.object();
     const a = normalizeAttempt(raw);
-    if (a) { accepted += 1; assertCleanAttempt(a, `caso ${i}`); }
+    if (a) {
+      accepted += 1;
+      const { cert, ...rest } = a; // normalizeAttempt devolve o "cert" do arquivo só para a conferência de parseHistory
+      assert.ok(cert === undefined || /^[a-z][a-z0-9-]{0,19}$/.test(cert), `caso ${i}: cert`);
+      assertCleanAttempt(rest, `caso ${i}`);
+    }
     const d = normalizeTrain(i % 2 ? gen.validTrain(i) : raw);
     if (d) assertCleanTrain(d, `caso ${i} (treino)`);
     assert.ok(a === null || typeof a === 'object');
