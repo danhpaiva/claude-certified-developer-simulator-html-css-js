@@ -239,11 +239,13 @@ test('itens não pontuados só existem em certificações que os têm (scored: f
   expectNone(bad, 'scored');
 });
 
-test('CCDV-F continua com seus 9 simulados de 53 questões; CCDV-P ainda não tem simulados publicados (e isso é válido)', () => {
+test('CCDV-F continua com seus 9 simulados de 53 questões; CCDV-P tem o P-DIA1-SIM1 de 70 itens (60 pontuados + 10 de piloto)', () => {
   const f = certData.find((c) => c.cert.id === 'ccdv-f');
   const p = certData.find((c) => c.cert.id === 'ccdv-p');
   assert.equal(f.exams.length, 9);
   assert.ok(f.exams.every((e) => e.questions.length === 53));
-  assert.equal(p.exams.length, 0);
-  assert.deepEqual(p.manifest.exams, []);
+  assert.deepEqual(p.exams.map((e) => e.id), ['P-DIA1-SIM1']);
+  assert.deepEqual(p.manifest.exams.map((e) => e.id), ['P-DIA1-SIM1']);
+  assert.equal(p.exams[0].questions.length, 70);
+  assert.equal(p.exams[0].questions.filter((q) => q.scored === false).length, 10);
 });
