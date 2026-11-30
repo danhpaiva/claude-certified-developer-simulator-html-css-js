@@ -1,8 +1,8 @@
 {
  "exams": [
   {
-   "id": "DIA7-SIM1",
-   "day": 7,
+   "id": "DIA1-SIM1",
+   "day": 1,
    "set": 1,
    "total": 70,
    "minutes": 120,
@@ -18,8 +18,8 @@
    }
   },
   {
-   "id": "DIA8-SIM1",
-   "day": 8,
+   "id": "DIA2-SIM1",
+   "day": 2,
    "set": 1,
    "total": 70,
    "minutes": 120,
@@ -35,8 +35,8 @@
    }
   },
   {
-   "id": "DIA9-SIM1",
-   "day": 9,
+   "id": "DIA3-SIM1",
+   "day": 3,
    "set": 1,
    "total": 70,
    "minutes": 120,
@@ -52,8 +52,8 @@
    }
   },
   {
-   "id": "DIA10-SIM1",
-   "day": 10,
+   "id": "DIA4-SIM1",
+   "day": 4,
    "set": 1,
    "total": 70,
    "minutes": 120,
