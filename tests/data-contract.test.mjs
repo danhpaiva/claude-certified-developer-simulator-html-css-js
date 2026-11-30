@@ -244,14 +244,16 @@ test('itens não pontuados só existem em certificações que os têm (scored: f
   expectNone(bad, 'scored');
 });
 
-test('CCDV-F tem só simulados do guia v1.1 (70 itens, 60 pontuados + 10 de piloto, ids DIAn-SIM1 em sequência); CCDV-P tem o P-DIA1-SIM1 de 70 itens (60 pontuados + 10 de piloto)', () => {
+test('CCDV-F tem só simulados do guia v1.1 (70 itens, 60 pontuados + 10 de piloto, ids DIAn-SIM1 em sequência); CCDV-P tem simulados P-DIAn-SIM1 de 70 itens (60 pontuados + 10 de piloto)', () => {
   const f = certData.find((c) => c.cert.id === 'ccdv-f');
   const p = certData.find((c) => c.cert.id === 'ccdv-p');
   assert.ok(f.exams.length >= 1);
   assert.deepEqual(f.manifest.exams.map((e) => e.id).sort(), f.exams.map((e) => e.id).sort());
   assert.ok(f.exams.every((e) => e.questions.length === 70 && e.questions.filter((q) => q.scored === false).length === 10));
-  assert.deepEqual(p.exams.map((e) => e.id), ['P-DIA1-SIM1']);
-  assert.deepEqual(p.manifest.exams.map((e) => e.id), ['P-DIA1-SIM1']);
-  assert.equal(p.exams[0].questions.length, 70);
-  assert.equal(p.exams[0].questions.filter((q) => q.scored === false).length, 10);
+  assert.ok(p.exams.some((e) => e.id === 'P-DIA1-SIM1') && p.exams.some((e) => e.id === 'P-DIA2-SIM1'));
+  assert.deepEqual(p.manifest.exams.map((e) => e.id).sort(), p.exams.map((e) => e.id).sort());
+  for (const e of p.exams) {
+    assert.equal(e.questions.length, 70, e.id);
+    assert.equal(e.questions.filter((q) => q.scored === false).length, 10, e.id);
+  }
 });
