@@ -28,8 +28,8 @@ const questions = exams.flatMap((e) => e.questions.map((q) => ({ where: `${e.id}
 const expectNone = (violations, rule) => assert.deepEqual(violations, [], `${rule}:\n  ${violations.join('\n  ')}`);
 
 test('há simulados reais para testar', () => {
-  assert.ok(exams.length >= 4);
-  assert.ok(cases.length >= 400);
+  assert.ok(exams.length >= 2);
+  assert.ok(cases.length >= 140);
 });
 
 test('o id de cada simulado bate com o nome do arquivo', () => {
@@ -244,11 +244,11 @@ test('itens não pontuados só existem em certificações que os têm (scored: f
   expectNone(bad, 'scored');
 });
 
-test('CCDV-F continua com seus 9 simulados de 53 questões; CCDV-P tem o P-DIA1-SIM1 de 70 itens (60 pontuados + 10 de piloto)', () => {
+test('CCDV-F tem só simulados do guia v1.1 (DIA7-SIM1: 70 itens, 60 pontuados + 10 de piloto); CCDV-P tem o P-DIA1-SIM1 de 70 itens (60 pontuados + 10 de piloto)', () => {
   const f = certData.find((c) => c.cert.id === 'ccdv-f');
   const p = certData.find((c) => c.cert.id === 'ccdv-p');
-  assert.equal(f.exams.length, 9);
-  assert.ok(f.exams.every((e) => e.questions.length === 53));
+  assert.deepEqual(f.exams.map((e) => e.id), ['DIA7-SIM1']);
+  assert.ok(f.exams.every((e) => e.questions.length === 70 && e.questions.filter((q) => q.scored === false).length === 10));
   assert.deepEqual(p.exams.map((e) => e.id), ['P-DIA1-SIM1']);
   assert.deepEqual(p.manifest.exams.map((e) => e.id), ['P-DIA1-SIM1']);
   assert.equal(p.exams[0].questions.length, 70);

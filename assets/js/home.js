@@ -173,8 +173,10 @@ export function renderHome(root, cert, manifest, { go, rerender }) {
   const examName = (id) => {
     if (isTrainId(id)) return t('trainSessionName', { title: store.train(id)?.title ?? id });
     const e = manifest.exams.find((x) => x.id === id);
-    return e ? t('examName', { day: e.day, set: e.set }) : id;
+    return e ? t('examName', { day: e.day, set: e.set }) : t('examRemoved', { id });
   };
+  // Tentativa de um simulado que saiu do manifesto: a revisão não tem como abrir, então a linha fica sem link.
+  const reviewable = (a) => isTrainId(a.examId) || manifest.exams.some((x) => x.id === a.examId);
 
   const history = attempts.length
     ? h(
@@ -195,7 +197,7 @@ export function renderHome(root, cert, manifest, { go, rerender }) {
                 h('td', {}, examName(a.examId)),
                 h('td', {}, a.mode === 'study' ? t('modeStudy') : t('modeExam')),
                 h('td', {}, `${a.correct}/${a.total} (${pct(a.percent)})`),
-                h('td', {}, h('a', { href: `${base}/result/${a.id}` }, t('review'))),
+                h('td', {}, reviewable(a) ? h('a', { href: `${base}/result/${a.id}` }, t('review')) : '—'),
               ),
             ),
           ),

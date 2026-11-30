@@ -20,7 +20,7 @@ HTML, CSS e JavaScript puros. Sem frameworks, sem bundler, sem servidor.
 
 [Português](README.md) · [English](README.en.md)
 
-<img src="docs/screenshots/home-light.png" alt="Tela inicial do simulador, com os simulados, links para os PDFs e o histórico" width="860">
+<img src="docs/screenshots/home-light.png" alt="Tela inicial do simulador, com os simulados e o histórico" width="860">
 
 </div>
 
@@ -46,7 +46,7 @@ HTML, CSS e JavaScript puros. Sem frameworks, sem bundler, sem servidor.
 ## Recursos
 
 - **Duas certificações, isoladas entre si:** ao abrir o site você escolhe a prova (CCDV-F ou CCDV-P). Simulados, treino de erros, estatísticas, histórico e exportação nunca se misturam, e o botão **Trocar de prova** está em todas as telas.
-- **Simulados no formato de cada exame:** 70 itens no CCDV-F (guia v1.1) e no CCDV-P (60 pontuados e 10 não pontuados, como no exame real). Os simulados do CCDV-F feitos para o guia anterior (53 itens) continuam disponíveis, com o selo "Guia v1.0". Tudo em **português e inglês**. A troca de idioma funciona a qualquer momento, até no meio da prova, sem perder as respostas.
+- **Simulados no formato de cada exame:** 70 itens no CCDV-F (guia v1.1) e no CCDV-P (60 pontuados e 10 não pontuados, como no exame real).  Tudo em **português e inglês**. A troca de idioma funciona a qualquer momento, até no meio da prova, sem perder as respostas.
 - **Modo prova:** cronômetro de 120 minutos e correção só no final.
 - **Modo estudo:** sem limite de tempo; verifique cada resposta e leia a explicação, com o link da fonte, na hora.
 - **Resposta única e múltipla resposta** ("Selecione N"). Nas de múltipla resposta, acerta-se só com o conjunto exato, como no exame.
@@ -54,9 +54,8 @@ HTML, CSS e JavaScript puros. Sem frameworks, sem bundler, sem servidor.
 - **Resultado por domínio**, com os pesos do blueprint oficial, revisão filtrável (todas, erradas, marcadas, sem resposta) e exportação em JSON.
 - **Andamento e histórico** salvos no navegador. Você pode fechar a aba e continuar depois.
 - **Exportar e importar o histórico** (JSON, formato v3, por certificação; os formatos v1 e v2 continuam sendo importados) para levar o progresso a outro navegador. A importação valida tipo e faixa de cada campo, recalcula os percentuais, descarta duplicatas e informa quantos itens foram aceitos, repetidos ou recusados.
-- **PDFs** de prova e gabarito (PT e EN) de cada simulado, para estudar offline ou imprimir.
 - **Tema claro e escuro**, layout responsivo e navegação por teclado.
-- **Funciona offline:** depois do primeiro acesso, o site abre e as provas rodam sem internet (service worker com pré-cache de todo o site). Os PDFs ficam disponíveis offline depois de abertos uma vez.
+- **Funciona offline:** depois do primeiro acesso, o site abre e as provas rodam sem internet (service worker com pré-cache de todo o site).
 
 ## Capturas de tela
 
@@ -80,20 +79,19 @@ HTML, CSS e JavaScript puros. Sem frameworks, sem bundler, sem servidor.
 
 A configuração segue o **Exam Guide CCDV-F v1.1** (em vigor desde 7 de dezembro de 2026): **70 itens, dos quais 60 pontuados e 10 não pontuados** (a prova real não os identifica), escolha única e múltipla resposta ("Selecione N"), 120 minutos, nota escalada de 100 a 1.000 com corte em **720**. Os novos simulados respeitam o peso dos domínios:
 
-| Domínio | Peso (v1.1) | Itens por simulado (70) | Peso no guia v1.0 |
-| --- | ---: | ---: | ---: |
-| D1 · Agents & Workflows | 17% | 12 | 14,7% |
-| D2 · Applications & Integration | 20% | 14 | 33,1% |
-| D3 · Claude Code | 8% | 6 | 3,1% |
-| D4 · Eval, Testing & Debugging | 10% | 7 | 2,6% |
-| D5 · Model Selection & Optimization | 12% | 8 | 16,8% |
-| D6 · Prompt & Context Engineering | 15% | 10 | 11,0% |
-| D7 · Security & Safety | 8% | 6 | 8,1% |
-| D8 · Tools & MCPs | 10% | 7 | 10,6% |
+| Domínio | Peso (v1.1) | Itens por simulado (70) |
+| --- | ---: | ---: |
+| D1 · Agents & Workflows | 17% | 12 |
+| D2 · Applications & Integration | 20% | 14 |
+| D3 · Claude Code | 8% | 6 |
+| D4 · Eval, Testing & Debugging | 10% | 7 |
+| D5 · Model Selection & Optimization | 12% | 8 |
+| D6 · Prompt & Context Engineering | 15% | 10 |
+| D7 · Security & Safety | 8% | 6 |
+| D8 · Tools & MCPs | 10% | 7 |
 
 > A nota do exame real é escalada. O simulador mostra a referência de **72% de acertos** (≥ 44 de 60 itens pontuados) apenas como estimativa grosseira, não como a conversão oficial.
 
-**Simulados do guia anterior (v1.0, julho de 2026):** os 9 primeiros simulados (Dia 1 a Dia 6) têm 53 itens e a distribuição antiga (8 / 17 / 2 / 1 / 9 / 6 / 4 / 6). Eles continuam válidos para estudo, aparecem com o selo "Guia v1.0" e são validados contra o formato antigo (`legacyGuides` em `data/certs.json`; no manifesto, `"guide": "1.0"`). As estatísticas e os "pontos fracos" usam os pesos do guia atual. Simulados novos do CCDV-F devem ter 70 itens, com 10 marcados `scored: false`, e a distribuição 12 / 14 / 6 / 7 / 8 / 10 / 6 / 7.
 
 ### CCDV-P (Professional)
 
@@ -173,7 +171,7 @@ flowchart LR
   D --> E[("GitHub Pages")]
 ```
 
-Configuração única no GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**. O site publicado inclui apenas `index.html`, `assets/`, `data/`, `pdfs/`, o manifesto, o service worker e a imagem de compartilhamento.
+Configuração única no GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**. O site publicado inclui apenas `index.html`, `assets/`, `data/`, o manifesto, o service worker e a imagem de compartilhamento.
 
 **O que o `npm run build` faz** (gera `_site/` sem alterar o código-fonte): versiona com `?v=<hash do commit>` o CSS, o manifesto e **todos** os imports entre módulos JS; grava a versão do cache e a lista de pré-cache offline no `sw.js`; e copia a imagem do `og:image`. O `npm run verify:build` confere o resultado (todo arquivo referenciado existe, toda URL está versionada, o pré-cache cobre todos os módulos).
 
@@ -190,11 +188,10 @@ assets/js/               módulos ES: main (tela), router (rotas e carga de dado
                          (lógica pura, testada), scoring, store, i18n, rich, dom
 assets/icons/            ícones do PWA (PNG) e o logo em SVG
 data/certs.json          configuração das certificações (itens, duração, corte, domínios, pesos, skills)
-data/exams.json          manifesto de simulados do CCDV-F (simulados, PDFs)
+data/exams.json          manifesto de simulados do CCDV-F (simulados)
 data/exams/DIA1-SIM1.json    questões de cada simulado do CCDV-F (PT + EN, respostas, explicações)
 data/ccdv-p/exams.json   manifesto do CCDV-P (hoje sem simulados)
 data/ccdv-p/exams/       simulados do CCDV-P (P-DIA1-SIM1.json, ...)
-pdfs/dia1/sim1/              PDFs de cada simulado (prova e gabarito, PT e EN)
 scripts/                 validate-data, check-js, build, verify-build (CI e deploy);
                          generate-icons.py (gera os PNGs de assets/icons/, requer Pillow)
 docs/screenshots/        imagens deste README
@@ -209,7 +206,7 @@ Depois de adicionar os arquivos:
 
 ```bash
 npm test
-git add data pdfs   # ou só data, se não houver PDFs
+git add data
 git commit -m "feat: simulado DIAn-SIMm"
 ```
 
@@ -220,7 +217,7 @@ O site lê o manifesto e passa a exibir o novo simulado sem nenhuma mudança de 
 | Situação | Item |
 | :---: | --- |
 | ✅ | Simulados do Dia 1 (Simulado 1, 2 e 3, 159 questões) em PT e EN |
-| ✅ | Site estático com modo prova, modo estudo, histórico e PDFs |
+| ✅ | Site estático com modo prova, modo estudo, histórico |
 | ✅ | CI e deploy em workflows separados |
 | ✅ | Menu com duas certificações (CCDV-F e CCDV-P), dados e histórico isolados por prova |
 | 🔜 | Simulados do CCDV-P (hoje publicado sem questões) |

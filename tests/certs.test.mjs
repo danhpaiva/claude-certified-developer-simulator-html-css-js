@@ -284,12 +284,13 @@ test('certConfigProblems: legacyGuides inconsistentes são apontados', () => {
   assert.match(certConfigProblems(e).join('|'), /legacyGuides exige guideVersion/);
 });
 
-test('data/exams.json: todo simulado do CCDV-F declara um guia conhecido e o total bate com ele (os 9 antigos são do v1.0, 53 itens)', () => {
+test('data/exams.json: todo simulado do CCDV-F declara um guia conhecido e o total bate com ele (hoje só o v1.1, 70 itens)', () => {
   const manifest = JSON.parse(readFileSync(new URL('../data/exams.json', import.meta.url), 'utf8'));
   for (const e of manifest.exams) {
     const p = guideProfile(byId['ccdv-f'], e.guide);
     assert.ok(p, e.id);
     assert.equal(e.total, p.items, `${e.id}: total ${e.total} deve bater com o guia ${p.version}`);
   }
-  assert.ok(manifest.exams.filter((e) => e.guide === '1.0').length >= 9);
+  assert.ok(manifest.exams.length >= 1);
+  assert.ok(manifest.exams.every((e) => e.guide === undefined && e.total === 70), 'sem simulados legados do guia v1.0');
 });

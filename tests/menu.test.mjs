@@ -343,3 +343,17 @@ test('idioma inicial: preferência salva vence; sem ela vale o idioma do navegad
     else delete globalThis.navigator;
   }
 });
+
+test('home: tentativa de simulado removido do manifesto aparece rotulada e sem link de revisão', () => {
+  const manifest = { exams: [{ id: 'DIA7-SIM1', day: 7, set: 1, total: 70, minutes: 120 }] };
+  store.addAttempt(att({ id: 'old', examId: 'DIA1-SIM1' }));
+  store.addAttempt(att({ id: 'cur', examId: 'DIA7-SIM1', finishedAt: 2000 }));
+  renderHome(root, CERT_F, manifest, { go: () => {}, rerender: () => {} });
+  const tables = root.querySelectorAll('.table-wrap .table'); // a última é o histórico
+  const rows = [...tables[tables.length - 1].querySelectorAll('tbody tr')];
+  assert.equal(rows.length, 2);
+  const old = rows.find((r) => /removido/i.test(r.textContent));
+  assert.ok(old, 'linha rotulada como removida');
+  assert.equal(old.querySelectorAll('a').length, 0);
+  assert.equal(rows.find((r) => r !== old).querySelectorAll('a').length, 1);
+});
