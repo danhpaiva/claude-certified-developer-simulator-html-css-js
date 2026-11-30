@@ -28,7 +28,7 @@ rmSync(siteDir, { recursive: true, force: true });
 mkdirSync(siteDir, { recursive: true });
 
 // ---------- 1. cópia ----------
-for (const dir of ['assets', 'data', 'pdfs']) cpSync(join(root, dir), join(siteDir, dir), { recursive: true });
+for (const dir of ['assets', 'data', 'pdfs'].filter((d) => existsSync(join(root, d)))) cpSync(join(root, dir), join(siteDir, dir), { recursive: true });
 cpSync(join(root, 'manifest.webmanifest'), join(siteDir, 'manifest.webmanifest'));
 writeFileSync(join(siteDir, '.nojekyll'), '');
 

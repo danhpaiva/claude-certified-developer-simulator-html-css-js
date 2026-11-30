@@ -1,9 +1,12 @@
-// Valida os dados do simulador sem dependências externas.
-// Falha (exit 1) se manifesto, simulados, PDFs ou referências do index.html estiverem inconsistentes.
+// Valida os dados do simulador sem dependências externas, POR CERTIFICAÇÃO (data/certs.json).
+// Falha (exit 1) se configuração, manifestos, simulados, PDFs ou referências do index.html estiverem inconsistentes.
+// Os formatos de id vêm de assets/js/ids.js (a mesma regra que o navegador usa).
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { shareImagePaths } from './site-paths.mjs';
+import { CERT_ID_RULES, certOfExamId } from '../assets/js/ids.js';
+import { certConfigProblems, guideProfile, allowedSkills } from '../assets/js/certs.js';
 
 // CCDV_ROOT permite apontar o script para outra pasta (usado nos testes dos validadores).
 const root = process.env.CCDV_ROOT ? resolve(process.env.CCDV_ROOT) : resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -15,64 +18,33 @@ const MAX_EXTREME_SHARE = 0.4; // correta como a mais longa (ou a mais curta) em
 const MAX_MULTI_LONGER_SHARE = 0.65;
 const fail = (msg) => errors.push(msg);
 const readJson = (rel) => JSON.parse(readFileSync(join(root, rel), 'utf8'));
+const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
-// ---------- manifesto ----------
-const manifest = readJson('data/exams.json');
-if (!manifest.exams?.length) fail('manifesto sem simulados');
-const domainIds = Object.keys(manifest.domains || {});
-if (domainIds.length !== 8) fail(`esperava 8 domínios, achei ${domainIds.length}`);
-const weightSum = Object.values(manifest.domains || {}).reduce((s, d) => s + d.weight, 0);
-if (Math.abs(weightSum - 100) > 0.11) fail(`pesos dos domínios somam ${weightSum.toFixed(1)}, esperado 100`);
+// ---------- certificações ----------
+// data/certs.json é a fonte da verdade: nº de itens, domínios, pesos, skills e onde ficam o manifesto e os simulados.
+// Uma certificação pode ter ZERO simulados (ex.: "em breve"); o que não pode é não haver nenhum em lugar nenhum.
+let certs = [];
+try {
+  certs = readJson('data/certs.json').certs;
+  if (!Array.isArray(certs) || !certs.length) throw new Error('lista vazia');
+} catch (error) {
+  fail(`data/certs.json ilegível ou sem certificações (${error.message})`);
+  certs = [];
+}
+const certIds = certs.map((c) => c?.id);
+if (new Set(certIds).size !== certIds.length) fail('data/certs.json: ids de certificação repetidos');
+for (const rule of CERT_ID_RULES) if (!certIds.includes(rule.cert)) fail(`ids.js conhece a certificação "${rule.cert}", mas ela não está em data/certs.json`);
+for (const id of certIds) if (!CERT_ID_RULES.some((r) => r.cert === id)) fail(`certificação "${id}" sem regra de id em assets/js/ids.js`);
 
-// ---------- cada simulado ----------
-const seenStems = new Map();
-for (const entry of manifest.exams) {
-  const where = `[${entry.id}]`;
-  const file = `data/exams/${entry.id}.json`;
-  if (!existsSync(join(root, file))) { fail(`${where} arquivo ausente: ${file}`); continue; }
-  const exam = readJson(file);
-
-  if (exam.id !== entry.id) fail(`${where} id diferente do manifesto (${exam.id})`);
-  if (exam.questions.length !== entry.total) fail(`${where} total ${exam.questions.length} != manifesto ${entry.total}`);
-
-  const perDomain = {};
-  exam.questions.forEach((q, i) => {
-    const w = `${where} Q${q.num}`;
-    if (q.num !== i + 1) fail(`${w} numeração fora de ordem (posição ${i + 1})`);
-    if (!domainIds.includes(String(q.domain))) fail(`${w} domínio inválido: ${q.domain}`);
-    perDomain[q.domain] = (perDomain[q.domain] || 0) + 1;
-    if (!['easy', 'medium', 'hard'].includes(q.difficulty)) fail(`${w} dificuldade inválida`);
-    if (!Array.isArray(q.answer) || !q.answer.length) fail(`${w} sem resposta`);
-    if (q.n !== q.answer.length) fail(`${w} n (${q.n}) != respostas (${q.answer.length})`);
-    for (const lang of ['pt', 'en']) {
-      const c = q[lang];
-      if (!c?.stem || !c?.explanation) fail(`${w} ${lang}: stem/explanation ausente`);
-      const expected = q.n === 1 ? 4 : 5;
-      if (c?.options?.length !== expected) fail(`${w} ${lang}: ${c?.options?.length} opções, esperado ${expected}`);
-      if (c?.options?.some((o) => !o || !o.trim())) fail(`${w} ${lang}: opção vazia`);
-      if (/[«»]/.test(c?.explanation || '')) fail(`${w} ${lang}: marcador «» sobrando na explicação`);
-    }
-    if (q.pt.options.length !== q.en.options.length) fail(`${w} pt/en com nº de opções diferente`);
-    if (q.answer.some((a) => a < 0 || a >= q.pt.options.length)) fail(`${w} índice de resposta fora do intervalo`);
-    if (new Set(q.answer).size !== q.answer.length) fail(`${w} respostas repetidas`);
-    if (!/^https?:\/\//.test(q.source || '')) fail(`${w} source inválida`);
-    if (q.verified !== undefined && !/^\d{4}-(0[1-9]|1[0-2])$/.test(q.verified)) fail(`${w} verified deve ser AAAA-MM`);
-
-    // anti-repetição: o mesmo enunciado não pode aparecer em dois simulados
-    const key = q.en.stem.toLowerCase().replace(/\s+/g, ' ').trim();
-    if (seenStems.has(key)) fail(`${w} enunciado duplicado de ${seenStems.get(key)}`);
-    else seenStems.set(key, `${exam.id} Q${q.num}`);
-  });
-
-  // ---------- viés de tamanho: o tamanho da alternativa não pode entregar a resposta ----------
-  // Resposta única: a correta não pode ser (quase) sempre a mais longa nem a mais curta.
-  // Múltipla resposta: as corretas não podem ser (quase) sempre mais longas que as erradas.
-  const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+// Teste de viés de tamanho: o tamanho da alternativa não pode entregar a resposta.
+// Resposta única: a correta não pode ser (quase) sempre a mais longa nem a mais curta.
+// Múltipla resposta: as corretas não podem ser (quase) sempre mais longas que as erradas.
+function checkLengthBias(where, exam) {
   for (const lang of ['pt', 'en']) {
     const singles = exam.questions.filter((q) => q.n === 1);
     const multis = exam.questions.filter((q) => q.n > 1);
+    const lens = (q) => q[lang].options.map((o) => o.length);
     if (singles.length >= MIN_FOR_BIAS_CHECK) {
-      const lens = (q) => q[lang].options.map((o) => o.length);
       const longest = singles.filter((q) => lens(q)[q.answer[0]] === Math.max(...lens(q)) && lens(q).filter((x) => x === Math.max(...lens(q))).length === 1).length;
       const shortest = singles.filter((q) => lens(q)[q.answer[0]] === Math.min(...lens(q)) && lens(q).filter((x) => x === Math.min(...lens(q))).length === 1).length;
       const ratio = mean(singles.map((q) => lens(q)[q.answer[0]] / mean(lens(q))));
@@ -81,7 +53,6 @@ for (const entry of manifest.exams) {
       if (ratio < 0.9 || ratio > 1.1) fail(`${where} (${lang}): tamanho médio da correta = ${ratio.toFixed(2)}x a média das alternativas (esperado entre 0.90 e 1.10)`);
     }
     if (multis.length >= MIN_FOR_BIAS_CHECK) {
-      const lens = (q) => q[lang].options.map((o) => o.length);
       const split = (q) => [mean(q.answer.map((i) => lens(q)[i])), mean(lens(q).filter((_, i) => !q.answer.includes(i)))];
       const longer = multis.filter((q) => { const [c, w] = split(q); return c > w; }).length;
       const ratio = mean(multis.map((q) => { const [c, w] = split(q); return c / w; }));
@@ -89,24 +60,102 @@ for (const entry of manifest.exams) {
       if (ratio < 0.85 || ratio > 1.15) fail(`${where} (${lang}): múltipla resposta: corretas = ${ratio.toFixed(2)}x o tamanho das erradas (esperado entre 0.85 e 1.15)`);
     }
   }
+}
 
-  for (const [d, count] of Object.entries(entry.domains)) {
-    if ((perDomain[d] || 0) !== count) fail(`${where} domínio D${d}: ${perDomain[d] || 0} questões, manifesto diz ${count}`);
+let totalExams = 0;
+let totalQuestions = 0;
+const summary = [];
+
+for (const cert of certs) {
+  const problems = certConfigProblems(cert);
+  for (const problem of problems) fail(problem);
+  if (problems.length || !CERT_ID_RULES.some((r) => r.cert === cert.id)) continue; // sem configuração confiável não dá para validar os simulados
+
+  const domainIds = Object.keys(cert.domains);
+  if (!existsSync(join(root, cert.manifest))) { fail(`[${cert.id}] manifesto ausente: ${cert.manifest}`); continue; }
+  const manifest = readJson(cert.manifest);
+  if (!Array.isArray(manifest.exams)) { fail(`[${cert.id}] ${cert.manifest}: "exams" deve ser uma lista`); continue; }
+
+  // ---------- cada simulado ----------
+  const seenStems = new Map(); // anti-repetição vale DENTRO de cada certificação
+  for (const entry of manifest.exams) {
+    const where = `[${cert.id}/${entry.id}]`;
+    if (certOfExamId(entry.id) !== cert.id) { fail(`${where} id fora do formato da certificação ${cert.id}`); continue; }
+    const file = `${cert.examsDir}/${entry.id}.json`;
+    if (!existsSync(join(root, file))) { fail(`${where} arquivo ausente: ${file}`); continue; }
+    const exam = readJson(file);
+
+    if (exam.id !== entry.id) fail(`${where} id diferente do manifesto (${exam.id})`);
+    if (exam.questions.length !== entry.total) fail(`${where} total ${exam.questions.length} != manifesto ${entry.total}`);
+    // formato esperado: o do guia atual, ou o do guia anterior quando o simulado declara "guide" (simulados legados)
+    const profile = guideProfile(cert, entry.guide);
+    if (!profile) { fail(`${where} guide "${entry.guide}" desconhecido em ${cert.code} (versão atual: ${cert.guideVersion}; legadas: ${Object.keys(cert.legacyGuides ?? {}).join(', ') || 'nenhuma'})`); continue; }
+    const guideNote = profile.legacy ? ` (guia v${profile.version})` : '';
+    if (entry.total !== profile.items) fail(`${where} total ${entry.total} != ${profile.items} itens da prova ${cert.code}${guideNote}`);
+    const scoredCount = exam.questions.filter((q) => q.scored !== false).length;
+    if (scoredCount !== profile.scoredItems) fail(`${where} ${scoredCount} itens pontuados, ${cert.code}${guideNote} tem ${profile.scoredItems} (itens não pontuados levam scored: false)`);
+
+    const perDomain = {};
+    exam.questions.forEach((q, i) => {
+      const w = `${where} Q${q.num}`;
+      if (q.num !== i + 1) fail(`${w} numeração fora de ordem (posição ${i + 1})`);
+      if (!domainIds.includes(String(q.domain))) fail(`${w} domínio inválido: ${q.domain}`);
+      else if (!allowedSkills(cert, q.domain, profile.legacy).includes(q.skill)) fail(`${w} skill "${q.skill}" não pertence ao domínio D${q.domain} de ${cert.code}`);
+      if (q.scored !== undefined && typeof q.scored !== 'boolean') fail(`${w} scored deve ser true ou false`);
+      perDomain[q.domain] = (perDomain[q.domain] || 0) + 1;
+      if (!['easy', 'medium', 'hard'].includes(q.difficulty)) fail(`${w} dificuldade inválida`);
+      if (!Array.isArray(q.answer) || !q.answer.length) fail(`${w} sem resposta`);
+      if (q.n !== q.answer.length) fail(`${w} n (${q.n}) != respostas (${q.answer.length})`);
+      for (const lang of ['pt', 'en']) {
+        const c = q[lang];
+        if (!c?.stem || !c?.explanation) fail(`${w} ${lang}: stem/explanation ausente`);
+        const expected = q.n === 1 ? 4 : 5;
+        if (c?.options?.length !== expected) fail(`${w} ${lang}: ${c?.options?.length} opções, esperado ${expected}`);
+        if (c?.options?.some((o) => !o || !o.trim())) fail(`${w} ${lang}: opção vazia`);
+        if (/[«»]/.test(c?.explanation || '')) fail(`${w} ${lang}: marcador «» sobrando na explicação`);
+      }
+      if (q.pt.options.length !== q.en.options.length) fail(`${w} pt/en com nº de opções diferente`);
+      if (q.answer.some((a) => a < 0 || a >= q.pt.options.length)) fail(`${w} índice de resposta fora do intervalo`);
+      if (new Set(q.answer).size !== q.answer.length) fail(`${w} respostas repetidas`);
+      if (!/^https?:\/\//.test(q.source || '')) fail(`${w} source inválida`);
+      if (q.verified !== undefined && !/^\d{4}-(0[1-9]|1[0-2])$/.test(q.verified)) fail(`${w} verified deve ser AAAA-MM`);
+
+      // anti-repetição: o mesmo enunciado não pode aparecer em dois simulados da MESMA certificação
+      const key = q.en.stem.toLowerCase().replace(/\s+/g, ' ').trim();
+      if (seenStems.has(key)) fail(`${w} enunciado duplicado de ${seenStems.get(key)}`);
+      else seenStems.set(key, `${exam.id} Q${q.num}`);
+    });
+
+    checkLengthBias(where, exam);
+
+    for (const [d, count] of Object.entries(entry.domains || {})) {
+      if ((perDomain[d] || 0) !== count) fail(`${where} domínio D${d}: ${perDomain[d] || 0} questões, manifesto diz ${count}`);
+    }
+    // distribuição esperada da prova (cert.itemsPerDomain): é o contrato que o gerador de questões precisa cumprir
+    for (const [d, count] of Object.entries(profile.itemsPerDomain || {})) {
+      if ((perDomain[d] || 0) !== count) fail(`${where} domínio D${d}: ${perDomain[d] || 0} questões, ${cert.code}${guideNote} pede ${count}`);
+    }
+
+    // PDFs referenciados existem (campo opcional)
+    if (entry.pdfs) {
+      for (const [kind, path] of Object.entries(entry.pdfs)) {
+        if (!existsSync(join(root, path))) fail(`${where} PDF ausente (${kind}): ${path}`);
+      }
+    }
+    totalQuestions += exam.questions.length;
   }
+  totalExams += manifest.exams.length;
+  summary.push(`${cert.code}: ${manifest.exams.length} simulado(s)`);
 
-  // PDFs referenciados existem (campo opcional)
-  if (entry.pdfs) {
-    for (const [kind, path] of Object.entries(entry.pdfs)) {
-      if (!existsSync(join(root, path))) fail(`${where} PDF ausente (${kind}): ${path}`);
+  // arquivos de dados órfãos (existem mas não estão no manifesto); a pasta pode nem existir enquanto não há simulados
+  const listed = new Set(manifest.exams.map((e) => `${e.id}.json`));
+  if (existsSync(join(root, cert.examsDir))) {
+    for (const f of readdirSync(join(root, cert.examsDir))) {
+      if (f.endsWith('.json') && !listed.has(f)) fail(`${cert.examsDir}/${f} não está no manifesto de ${cert.code}`);
     }
   }
 }
-
-// arquivos de dados órfãos (existem mas não estão no manifesto)
-const listed = new Set(manifest.exams.map((e) => `${e.id}.json`));
-for (const f of readdirSync(join(root, 'data/exams'))) {
-  if (f.endsWith('.json') && !listed.has(f)) fail(`data/exams/${f} não está no manifesto`);
-}
+if (certs.length && totalExams === 0) fail('nenhuma certificação tem simulados');
 
 // ---------- referências locais do index.html ----------
 const html = readFileSync(join(root, 'index.html'), 'utf8');
@@ -162,5 +211,4 @@ if (errors.length) {
   for (const e of errors) console.error('  - ' + e);
   process.exit(1);
 }
-const total = manifest.exams.reduce((s, e) => s + e.total, 0);
-console.log(`✓ ${manifest.exams.length} simulado(s), ${total} questões, PDFs e index.html consistentes.`);
+console.log(`✓ ${certs.length} certificação(ões) (${summary.join('; ')}), ${totalQuestions} questões, PDFs e index.html consistentes.`);

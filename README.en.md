@@ -1,8 +1,8 @@
 <div align="center">
 
-# CCDV-F Simulator
+# Claude Certified Developer Simulator
 
-**Practice exams for the Claude Certified Developer – Foundations**, in English and Portuguese.<br>
+**Practice exams for the Claude Certified Developer – Foundations (CCDV-F) and Professional (CCDV-P)**, in English and Portuguese.<br>
 Plain HTML, CSS and JavaScript. No frameworks, no bundler, no server.
 
 [![CI](https://github.com/danhpaiva/claude-certified-developer-simulator-html-css-js/actions/workflows/ci.yml/badge.svg)](https://github.com/danhpaiva/claude-certified-developer-simulator-html-css-js/actions/workflows/ci.yml)
@@ -20,7 +20,7 @@ Plain HTML, CSS and JavaScript. No frameworks, no bundler, no server.
 
 [Português](README.md) · [English](README.en.md)
 
-<img src="docs/screenshots/home-light.png" alt="Simulator home screen with the practice exams, PDF links and history" width="860">
+<img src="docs/screenshots/home-light.png" alt="Simulator home screen with the practice exams and history" width="860">
 
 </div>
 
@@ -30,7 +30,8 @@ Plain HTML, CSS and JavaScript. No frameworks, no bundler, no server.
 
 - [Features](#features)
 - [Screenshots](#screenshots)
-- [About the exam](#about-the-exam)
+- [About the exams](#about-the-exams)
+- [Multiple certifications](#multiple-certifications)
 - [How the questions were made](#how-the-questions-were-made)
 - [Run locally](#run-locally)
 - [Tests and validation](#tests-and-validation)
@@ -44,17 +45,17 @@ Plain HTML, CSS and JavaScript. No frameworks, no bundler, no server.
 
 ## Features
 
-- **53-question practice exams**, like the real exam, in **English and Portuguese**. Switch language at any time, even mid-exam, without losing your answers.
+- **Two certifications, kept separate:** when you open the site you pick the exam (CCDV-F or CCDV-P). Practice exams, mistake training, statistics, history and export never mix, and a **Switch exam** button is on every screen.
+- **Practice exams in each exam's format:** 70 items for CCDV-F (guide v1.1) and for CCDV-P (60 scored and 10 unscored, like the real exam). All in **English and Portuguese**. Switch language at any time, even mid-exam, without losing your answers.
 - **Exam mode:** 120-minute timer and grading only at the end.
 - **Study mode:** no time limit; check each answer and read the explanation, with the source link, right away.
 - **Single-response and multiple-response** items ("Select N"). On multiple-response items you score only with the exact set, as in the real exam.
 - **Question navigator**, flag for review, and keyboard shortcuts (`←` `→` navigate, `A`–`E` select, `F` flag).
 - **Result by domain**, using the official blueprint weights, with a filterable review (all, wrong, flagged, unanswered) and JSON export.
 - **Progress and history** saved in your browser. Close the tab and pick up later.
-- **Export and import the history** (JSON) to take your progress to another browser. Import validates the type and range of every field, recomputes percentages, drops duplicates and reports how many items were accepted, repeated or rejected.
-- **PDFs** of exam and answer key (PT and EN) for every practice exam, for offline study or printing.
+- **Export and import the history** (JSON, v3 format, per certification; v1 and v2 files are still imported) to take your progress to another browser. Import validates the type and range of every field, recomputes percentages, drops duplicates and reports how many items were accepted, repeated or rejected.
 - **Light and dark theme**, responsive layout and keyboard navigation.
-- **Works offline:** after the first visit the site opens and the exams run without internet (service worker pre-caches the whole site). PDFs become available offline once opened.
+- **Works offline:** after the first visit the site opens and the exams run without internet (service worker pre-caches the whole site).
 
 ## Screenshots
 
@@ -70,24 +71,55 @@ Plain HTML, CSS and JavaScript. No frameworks, no bundler, no server.
 
 </div>
 
-## About the exam
+## About the exams
 
 > **Naming:** "**Day N · Exam M**" is the study order (plan day and exam number within the day). **D1 to D8** are the blueprint *domains*. They are different things.
 
-The practice exams follow the **CCDV-F Exam Guide v1.0** (July 2026): 53 items in 120 minutes, single- and multiple-response, scaled score from 100 to 1,000 with a cut score of **720**. Each practice exam respects the domain weights:
+### CCDV-F (Foundations)
 
-| Domain | Weight | Questions per exam |
+The configuration follows the **CCDV-F Exam Guide v1.1** (effective December 7, 2026): **70 items, of which 60 are scored and 10 unscored** (the real exam does not identify them), single- and multiple-response ("Select N"), 120 minutes, scaled score from 100 to 1,000 with a cut score of **720**. New practice exams respect the domain weights:
+
+| Domain | Weight (v1.1) | Items per exam (70) |
 | --- | ---: | ---: |
-| D1 · Agents & Workflows | 14.7% | 8 |
-| D2 · Applications & Integration | 33.1% | 17 |
-| D3 · Claude Code | 3.1% | 2 |
-| D4 · Eval, Testing & Debugging | 2.6% | 1 |
-| D5 · Model Selection & Optimization | 16.8% | 9 |
-| D6 · Prompt & Context Engineering | 11.0% | 6 |
-| D7 · Security & Safety | 8.1% | 4 |
-| D8 · Tools & MCPs | 10.6% | 6 |
+| D1 · Agents & Workflows | 17% | 12 |
+| D2 · Applications & Integration | 20% | 14 |
+| D3 · Claude Code | 8% | 6 |
+| D4 · Eval, Testing & Debugging | 10% | 7 |
+| D5 · Model Selection & Optimization | 12% | 8 |
+| D6 · Prompt & Context Engineering | 15% | 10 |
+| D7 · Security & Safety | 8% | 6 |
+| D8 · Tools & MCPs | 10% | 7 |
 
-> The real exam score is scaled. The simulator shows a **72% correct** reference (≥ 39 of 53) only as a rough estimate, not as the official conversion.
+> The real exam score is scaled. The simulator shows a **72% correct** reference (≥ 44 of 60 scored items) only as a rough estimate, not as the official conversion.
+
+
+### CCDV-P (Professional)
+
+It follows the **CCDV-P Exam Guide v1.0** (November 2026): **70 items, of which 60 are scored and 10 unscored** (the real exam does not identify them), single- and multiple-response ("Select N"), **120 minutes**, scaled score with a cut score of **720** (100 to 1,000). The score report shows percent-correct per domain, but pass/fail comes from the total score.
+
+| Domain | Weight | Items per exam |
+| --- | ---: | ---: |
+| D1 · Advanced Agent Architecture and Orchestration | 17% | 12 |
+| D2 · Production Integration, Reliability, and Knowledge Grounding | 20% | 14 |
+| D3 · Observability and Production Monitoring | 12% | 8 |
+| D4 · Advanced Debugging and Incident Response | 10% | 7 |
+| D5 · Evaluation Engineering and Quality Assurance | 12% | 8 |
+| D6 · Cost and Latency Optimization at Scale | 8% | 6 |
+| D7 · Runtime Guardrails and Production Security | 11% | 8 |
+| D8 · Agent Fleet Operations for Software Delivery | 10% | 7 |
+
+**Current state:** CCDV-P is published **with no practice exams yet** (it shows a "coming soon" badge with the blueprint, skills and exam format). Generating the questions is a separate step; the data contract it must meet is in [`docs/ccdv-p-data-contract.md`](docs/ccdv-p-data-contract.md) (Portuguese).
+
+**Unscored items:** in the data, the generator flags them with `"scored": false`. They show up in the exam like any other question (the candidate cannot tell them apart), are graded and listed in the review, but **do not count toward the score, the percentage or the per-domain statistics**. Without the field every question counts (this is the CCDV-F case).
+
+## Multiple certifications
+
+- **Entry menu:** on the first visit the site shows one card per certification (name, code, items, duration, cut score, available practice exams and a summary of your history). Afterwards it opens straight on the last exam you chose; anyone who already had CCDV-F-only history lands there directly and is never stuck in the menu. **Switch exam** (header, on every screen) goes back to the menu.
+- **Routes:** `#/` (menu), `#/ccdv-f/`, `#/ccdv-p/`, `#/<exam>/exam/<id>`, `#/<exam>/result/<id>`, `#/<exam>/train`, `#/<exam>/stats`. Old links (`#/exam/DIA1-SIM1`, `#/result/...`, `#/train`, `#/stats`) keep working and resolve to CCDV-F (or to the id's certification).
+- **Ids:** `DIA{n}-SIM{m}` (CCDV-F, original format) and `P-DIA{n}-SIM{m}` (CCDV-P). They are globally unique, so storage and exported files need no extra namespace. The format rule lives in one module (`assets/js/ids.js`).
+- **Saved data:** nothing is migrated or rewritten. Each attempt's certification is **derived from the id** (for a training session, from the questions it references); old history counts as CCDV-F.
+- **Configuration:** `data/certs.json` defines, per certification, items, scored items, duration, cut score, percentage reference, domains (PT/EN name and weight), skills and where the manifest and exams live. Adding exams needs no code change.
+- **Title and PWA:** the name is generic ("Claude Certified Developer Simulator"), since one install serves both exams; the tab title shows the code of the open exam.
 
 ## How the questions were made
 
@@ -120,7 +152,7 @@ npm test
 It runs two checks (Node 20 or newer is the only requirement):
 
 - **`check:js`:** syntax of every JavaScript module.
-- **`validate`:** manifest with 8 domains and weights summing to 100; structure of each question; consistent number of answers; 4 options on single-response items and 5 on multiple-response; PT and EN with the same number of options; duplicate stems across exams; valid sources; existing PDFs; and `index.html` references.
+- **`validate`:** checks **each certification** against the rules in `data/certs.json` (8 domains with weights summing to 100; number of items and of scored items per exam; per-domain distribution; valid skills; ids in the certification's format); structure of each question; consistent number of answers; 4 options on single-response items and 5 on multiple-response; PT and EN with the same number of options; duplicate stems within each certification; answer-length bias; valid sources; existing PDFs; and `index.html` references. A certification may have zero exams.
 
 ## CI/CD
 
@@ -139,7 +171,7 @@ flowchart LR
   D --> E[("GitHub Pages")]
 ```
 
-One-time setup on GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**. The published site includes only `index.html`, `assets/`, `data/`, `pdfs/`, the manifest, the service worker and the share image.
+One-time setup on GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**. The published site includes only `index.html`, `assets/`, `data/`, the manifest, the service worker and the share image.
 
 **What `npm run build` does** (produces `_site/` without touching the source): versions the CSS, the manifest and **every** import between JS modules with `?v=<commit hash>`; writes the cache version and the offline pre-cache list into `sw.js`; and copies the `og:image` file. `npm run verify:build` checks the result (every referenced file exists, every URL is versioned, the pre-cache covers every module).
 
@@ -150,13 +182,16 @@ One-time setup on GitHub: **Settings → Pages → Build and deployment → Sour
 ```
 index.html               single page, hash routes
 assets/style/main.css    styles (CSS tokens, dark theme, responsive)
-assets/js/               ES modules: main (screen), router (routes and data loading), home, exam, result, train, stats,
+assets/js/               ES modules: main (screen), router (routes and data loading), menu, home, exam, result, train, stats,
                          question, dialogs (accessible confirm/notice), exams (loading),
-                         session, analysis and importer (pure, tested logic), scoring, store, i18n, rich, dom
+                         ids (id formats and each id's certification), certs, session, analysis and importer
+                         (pure, tested logic), scoring, store, i18n, rich, dom
 assets/icons/            PWA icons (PNG) and the SVG logo
-data/exams.json          manifest (domains, weights, exams, PDFs)
-data/exams/DIA1-SIM1.json    questions of each exam (PT + EN, answers, explanations)
-pdfs/dia1/sim1/              PDFs of each exam (exam and answer key, PT and EN)
+data/certs.json          certification configuration (items, duration, cut score, domains, weights, skills)
+data/exams.json          CCDV-F exam manifest (exams)
+data/exams/DIA1-SIM1.json    questions of each CCDV-F exam (PT + EN, answers, explanations)
+data/ccdv-p/exams.json   CCDV-P manifest (no exams yet)
+data/ccdv-p/exams/       CCDV-P exams (P-DIA1-SIM1.json, ...)
 scripts/                 validate-data, check-js, build, verify-build (CI and deploy);
                          generate-icons.py (builds the PNGs in assets/icons/, needs Pillow)
 docs/screenshots/        images used in this README
@@ -165,13 +200,13 @@ docs/screenshots/        images used in this README
 
 ## Add a new practice exam
 
-Practice exams are generated outside the site and exported in the repository format: data goes to `data/exams/DIAn-SIMm.json` and the `data/exams.json` manifest is updated with the new entry. PDFs are **optional**: if provided, they go to `pdfs/diaN/simM/` and the `pdfs` field in the manifest points to them; otherwise the `pdfs` field is omitted and the site does not display the links row.
+Practice exams are generated outside the site and exported in the repository format. **CCDV-F:** data goes to `data/exams/DIAn-SIMm.json` and the `data/exams.json` manifest is updated with the new entry. **CCDV-P:** data goes to `data/ccdv-p/exams/P-DIAn-SIMm.json` and the `data/ccdv-p/exams.json` manifest is updated (format in [`docs/ccdv-p-data-contract.md`](docs/ccdv-p-data-contract.md), Portuguese). PDFs are **optional**: if provided, they go to `pdfs/diaN/simM/` and the `pdfs` field in the manifest points to them; otherwise the `pdfs` field is omitted and the site does not display the links row.
 
 After adding the files:
 
 ```bash
 npm test
-git add data pdfs   # or just data, if there are no PDFs
+git add data
 git commit -m "feat: practice exam DIAn-SIMm"
 ```
 
@@ -182,14 +217,16 @@ The site reads the manifest and shows the new exam with no code changes.
 | Status | Item |
 | :---: | --- |
 | ✅ | Day 1 practice exams (Exam 1, 2 and 3, 159 questions) in PT and EN |
-| ✅ | Static site with exam mode, study mode, history and PDFs |
+| ✅ | Static site with exam mode, study mode, history |
 | ✅ | CI and deploy in separate workflows |
+| ✅ | Menu with two certifications (CCDV-F and CCDV-P), data and history kept separate per exam |
+| 🔜 | CCDV-P practice exams (currently published with no questions) |
 | 🔜 | 14-day plan, up to 3 practice exams per day, with rising difficulty |
 | 🔜 | Tune upcoming exams to the domains where performance was weakest |
 
 ## Privacy
 
-Everything runs in your browser. History and progress live only in the browser's `localStorage`, and nothing is sent to a server. "Export result" downloads a local JSON file, handy for deciding what to study next.
+Everything runs in your browser. History and progress live only in the browser's `localStorage`, and nothing is sent to a server. "Export result" downloads a local JSON file (with the certification), handy for deciding what to study next. "Export history" downloads only the open certification (`ccdv-history-<exam>.json`); "Clear history" also clears only the open one.
 
 ## Contributing and reporting errors
 

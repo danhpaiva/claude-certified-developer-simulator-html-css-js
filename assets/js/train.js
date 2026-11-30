@@ -1,8 +1,9 @@
 import { h, mount } from './dom.js';
-import { t } from './i18n.js';
+import { t, getLang } from './i18n.js';
 import { store } from './store.js';
 import { loadAllExams } from './exams.js';
 import { latestOutcomes, wrongKeys } from './analysis.js';
+import { attemptsOfCert, localizedDomains } from './certs.js';
 
 // Embaralha uma cópia (Fisher–Yates).
 function shuffle(array) {
@@ -18,7 +19,7 @@ function shuffle(array) {
 const newTrainId = () => `TRAIN-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 // Tela de seleção de treino personalizado: por domínio ou só as erradas.
-export function renderTrain(root, manifest, go) {
+export function renderTrain(root, cert, manifest, go) {
   const examsPromise = loadAllExams(manifest); // os simulados são baixados uma vez só
 
   // Referências [idDoSimulado, númeroDaQuestão] das questões que passam no filtro, já embaralhadas.
@@ -33,7 +34,7 @@ export function renderTrain(root, manifest, go) {
   function startTraining(refs, title) {
     const def = { id: newTrainId(), title, refs, createdAt: Date.now() };
     store.saveTrain(def);
-    go(`#/exam/${def.id}?mode=study`);
+    go(`#/${cert.id}/exam/${def.id}?mode=study`);
   }
 
   // ---------- treino por domínio ----------
@@ -67,7 +68,7 @@ export function renderTrain(root, manifest, go) {
       startTraining(refs, domains + (difficulty === 'all' ? '' : ` (${difficulty})`));
     }
 
-    const domainBoxes = Object.entries(manifest.domains).map(([d, info]) =>
+    const domainBoxes = Object.entries(localizedDomains(cert, getLang())).map(([d, info]) =>
       h(
         'label',
         { class: 'checkbox-label' },
@@ -128,7 +129,7 @@ export function renderTrain(root, manifest, go) {
     // Vale o resultado mais recente de cada questão: errou e depois acertou, sai da lista.
     async function currentWrong() {
       const examsById = await examsPromise;
-      return new Set(wrongKeys(latestOutcomes(store.attempts(), examsById, store.train)));
+      return new Set(wrongKeys(latestOutcomes(attemptsOfCert(store.attempts(), cert.id, store.train), examsById, store.train)));
     }
 
     async function init() {

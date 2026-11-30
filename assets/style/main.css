@@ -742,3 +742,31 @@ kbd {
 .dialog-text { margin: 0 0 .5em; }
 .dialog-text:last-child { margin-bottom: 0; }
 .tr-options .letter { flex: none; width: 1.6em; height: 1.6em; display: inline-grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; font-size: .8rem; font-weight: 700; }
+
+/* ---------- certificações: seletor, selo e menu ---------- */
+.cert-chip {
+  display: inline-flex; align-items: center; height: 40px; padding: 0 12px;
+  border-radius: 10px; background: var(--accent); color: var(--accent-ink);
+  font: 700 .8rem var(--mono); letter-spacing: .04em;
+}
+.cert-chip[hidden], .switch-cert[hidden] { display: none; }
+.switch-cert { display: inline-flex; align-items: center; text-decoration: none; white-space: nowrap; }
+.cert-cards { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.cert-card { gap: 6px; }
+.cert-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cert-code { margin: 0; font: 700 1.5rem var(--mono); }
+.cert-name { margin: 0 0 6px; color: var(--muted); }
+.cert-facts, .cert-history { margin: 0; padding-left: 18px; font-size: .92rem; }
+.cert-history { margin-top: 8px; color: var(--accent); font-weight: 600; }
+.cert-card .card-actions { margin-top: auto; padding-top: 12px; }
+.empty-state { margin: 16px 0; padding: 18px; background: var(--surface); border: 1px dashed var(--line); border-radius: var(--radius); }
+.empty-state h2 { margin-top: 0; }
+.format-block { margin: 20px 0; }
+.format-list { padding-left: 20px; }
+.skills-line { margin-top: 2px; color: var(--muted); font-size: .8rem; font-weight: 400; }
+@media (max-width: 640px) {
+  .site-header { flex-wrap: wrap; }
+  .brand-text { font-size: .9rem; }
+  .header-controls { flex-wrap: wrap; justify-content: flex-end; }
+}
+.badge-legacy { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); font-weight: 600; vertical-align: middle; }

@@ -8,7 +8,7 @@ import { isTrainId } from './analysis.js';
 import { createSession, hydrateSession, isPaused as sessionPaused, remainingMs, isExpired, togglePause as pauseSession, elapsedMs, checkWarning } from './session.js';
 
 // Tela de prova. Retorna uma função dispose() para limpar timers e atalhos.
-export function renderExam(root, exam, requestedMode, go) {
+export function renderExam(root, cert, exam, requestedMode, go) {
   // Treinos sempre rodam em modo estudo, sem cronômetro
   const isTrain = isTrainId(exam.id);
   const effectiveMode = isTrain ? 'study' : requestedMode;
@@ -235,7 +235,7 @@ export function renderExam(root, exam, requestedMode, go) {
     store.addAttempt(attempt);
     store.clearSession(exam.id);
 
-    go(`#/result/${attempt.id}${timeUp ? '?timeup=1' : ''}`);
+    go(`#/${cert.id}/result/${attempt.id}${timeUp ? '?timeup=1' : ''}`);
   }
 
   function askFinish() {

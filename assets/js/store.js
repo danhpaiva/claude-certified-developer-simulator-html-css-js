@@ -1,6 +1,7 @@
 // Persistência local (localStorage), tolerante a falhas: modo privado/bloqueado nunca quebra o site.
-import { isTrainId } from './analysis.js';
-import { parseHistory } from './importer.js';
+import { isTrainId, DEFAULT_CERT } from './ids.js';
+import { parseHistory, HISTORY_VERSION } from './importer.js';
+import { certOfAttempt, certOfTrainDef, attemptsOfCert } from './certs.js';
 
 const PREFIX = 'ccdv.';
 const MAX_ATTEMPTS = 200;
@@ -56,8 +57,14 @@ export const store = {
     list.unshift(attempt);
     return write('attempts', list.slice(0, MAX_ATTEMPTS));
   },
-  clearAttempts() {
-    remove('attempts');
+  // Sem argumento apaga tudo; com certId apaga só as tentativas daquela certificação (as das outras ficam intactas).
+  clearAttempts(certId) {
+    if (certId) {
+      const getTrain = (id) => read('train.' + id, null);
+      const keep = readAttempts().filter((a) => !attemptsOfCert([a], certId, getTrain).length);
+      if (keep.length) write('attempts', keep);
+      else remove('attempts');
+    } else remove('attempts');
     this.pruneTrains();
   },
 
@@ -83,11 +90,15 @@ export const store = {
     write('trains', keep);
   },
   
-  // Exporta o histórico no formato atual: as tentativas e as definições dos treinos que elas referenciam.
-  exportHistory() {
-    const attempts = readAttempts();
+  // Exporta o histórico no formato atual (v3): as tentativas e as definições dos treinos que elas referenciam,
+  // cada uma com a sua certificação (derivada do id; nada é gravado à parte). Com certId, só aquela certificação.
+  exportHistory(certId) {
+    const getTrain = (id) => read('train.' + id, null);
+    const all = readAttempts();
+    const attempts = (certId ? attemptsOfCert(all, certId, getTrain) : all).map((a) => ({ ...a, cert: certOfAttempt(a, getTrain) ?? DEFAULT_CERT }));
     const used = new Set(attempts.map((a) => a.examId));
-    return { version: 2, exportedAt: new Date().toISOString(), attempts, trains: this.trains().filter((def) => used.has(def.id)) };
+    const trains = this.trains().filter((def) => used.has(def.id)).map((def) => ({ ...def, cert: certOfTrainDef(def) ?? DEFAULT_CERT }));
+    return { version: HISTORY_VERSION, ...(certId ? { cert: certId } : {}), exportedAt: new Date().toISOString(), attempts, trains };
   },
 
   // Importa um histórico vindo de arquivo (não confiável): valida tipos e faixas, descarta duplicatas
